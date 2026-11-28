@@ -263,7 +263,7 @@ cleanly beneath the candidate list without clipping off the bottom edge."
                  :hidehandler #'vertico-posframe-hidehandler
                  :override-parameters '((no-accept-focus . t)
                                         (cursor-type . nil)
-                                        (auto-hide-function . ignore))))))))))
+                                        (auto-hide-function . ignore)))))))))))
 
 (defun my/vertico-doc-preview--schedule (&rest _)
   "Schedule a debounced refresh of the docstring preview posframe."

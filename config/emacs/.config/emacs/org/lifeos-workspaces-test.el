@@ -187,4 +187,14 @@
             (should side-window-hidden)))
       (kill-buffer which-key--buffer))))
 
+(ert-deftest my/overlay-config-files-have-balanced-parens ()
+  (dolist (rel '("../completion/vertico-posframe.el"
+                 "../core/which-key.el"
+                 "lifeos-workspaces.el"))
+    (let ((file (expand-file-name rel my/lifeos-workspaces-test-dir)))
+      (with-temp-buffer
+        (insert-file-contents file)
+        (emacs-lisp-mode)
+        (should (null (check-parens)))))))
+
 (provide 'lifeos-workspaces-test)
