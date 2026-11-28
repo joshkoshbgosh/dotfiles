@@ -48,8 +48,7 @@ legacy/unanchored.
 ## Capture And Diagnostics
 
 Adding textual `#task` or `#project` scaffolds an ID and the corresponding empty
-planning fields after editing or before save. `my/lifeos-groom-project`, bound
-to `M-; n p m`, prompts in plain language for the project deadline, total effort,
+planning fields after editing or before save. `M-x my/lifeos-groom-project` prompts in plain language for the project deadline, total effort,
 usual work mode, largest planning chunk, and confidence; users do not need to
 remember Org property names. Grooming fills required values. Task findings are transient
 structured overlays with Error, Review, or Conflict severity; Org text is not
@@ -266,7 +265,7 @@ retained for guarded restore of the latest acceptance in the current Emacs
 session. Restart or subtree drift invalidates it; another acceptance replaces the
 old restore point with a new pair for the latest acceptance.
 
-`my/lifeos-solver-show-portfolio-review`, bound to `M-; n p P`, is the top-level
+`M-x my/lifeos-solver-show-portfolio-review` is the top-level
 read-only project view. It separates commitment, definition, isolated proof, and
 portfolio status; shows total, explicit remaining, virtual remaining, margins,
 confidence, and next finding; and drills into metadata errors, explicit and
@@ -320,11 +319,11 @@ All Emacs paths are below `config/emacs/.config/emacs/`.
 | `org/lifeos-supertag.el` | Canonical tag identity and projections |
 | `org/org-gcal.el` | Calendar import, freshness/coverage evidence, polling |
 | `leader/general.el` | Leader bindings |
-| `lifeos-solver/src/protocol.ts` | Executable wire schemas |
-| `lifeos-solver/src/candidate.ts` | Candidate transformations, attribution, omissions, and evidence |
-| `lifeos-solver/src/solver.ts` | Z3 constraints, optimization, cores, stress, queries |
-| `lifeos-solver/src/scenario.ts` | Scenario application and estimate multipliers |
-| `lifeos-solver/src/verify.ts` | Independent model verification |
+| `../lifeos-coordinator/solver/src/protocol.ts` | Executable wire schemas |
+| `../lifeos-coordinator/solver/src/candidate.ts` | Candidate transformations, attribution, omissions, and evidence |
+| `../lifeos-coordinator/solver/src/solver.ts` | Z3 constraints, optimization, cores, stress, queries |
+| `../lifeos-coordinator/solver/src/scenario.ts` | Scenario application and estimate multipliers |
+| `../lifeos-coordinator/solver/src/verify.ts` | Independent model verification |
 
 ## Verification
 

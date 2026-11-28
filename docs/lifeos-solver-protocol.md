@@ -1,7 +1,7 @@
 # LifeOS Planning Protocol v3
 
 `lifeos-planning/v3` is the read-only JSON boundary between Emacs and the
-TypeScript/Z3 solver. `lifeos-solver/src/protocol.ts` is the executable schema.
+TypeScript/Z3 solver. [The coordinator package’s `protocol.ts`](../../lifeos-coordinator/solver/src/protocol.ts) is the executable schema.
 
 ## Transport And Time
 

@@ -1,10 +1,12 @@
+> **Historical snapshot.** Commands, paths and rollout claims below are from the earlier planner. Use the [repository guide](../../README.md) for current entry points.
+
 # LifeOS Active Handoff
 
 This is the active handoff for review and rollout. Autonomous implementation is
 complete. Current behavior is documented in
-[`docs/lifeos-current-system.md`](docs/lifeos-current-system.md), the design in
-[`docs/lifeos-solver-design.md`](docs/lifeos-solver-design.md), and the wire
-contract in [`docs/lifeos-solver-protocol.md`](docs/lifeos-solver-protocol.md).
+[`docs/lifeos-current-system.md`](../lifeos-current-system.md), the design in
+[`docs/lifeos-solver-design.md`](../lifeos-solver-design.md), and the wire
+contract in [`docs/lifeos-solver-protocol.md`](../lifeos-solver-protocol.md).
 
 ## Objective
 
@@ -108,7 +110,7 @@ modelable. These are implementation defaults, not personally approved policy:
 | Calendar import lookahead | `60 days` |
 | Stress profiles | disabled unless explicitly configured |
 
-The complete example in [`README.md`](README.md) is a provisional review
+The complete example in [`README.md`](planner-guide.md) is a provisional review
 configuration. Its enabled `25%` estimate overrun, lost largest Deep window,
 and `1:00` unexpected appointment are proposed review values, not user approval.
 
@@ -143,5 +145,5 @@ and `1:00` unexpected appointment are proposed review values, not user approval.
    behavior is desired.
 8. Continue gradual task and explicit project grooming without inventing
    uncertain estimates or dates.
-9. Rerun the verification commands in [`README.md`](README.md), including npm
+9. Rerun the verification commands in [`README.md`](planner-guide.md), including npm
    audit, before rollout.

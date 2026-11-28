@@ -1,50 +1,33 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Dotfiles design principles
 
-## Core Principles
+## Scope and ownership
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+This repository configures the desktop and Emacs. For LifeOS, Org in the
+sibling vault owns durable knowledge and the accepted plan. The coordinator
+owns scheduling checks, operational policy and cross-device alert state.
+Emacs may display those results; a dashboard is not an independent task store,
+alarm service or source of feasibility proof.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+## Decisions before implementation
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Use the numbered Spec Kit feature that owns the behavior. Distinguish existing
+commands, proposed behavior, fixture results and live acceptance. Reuse Org,
+the existing planner and Emacs actions before adding another interface. Keep
+one editable accepted plan; candidate review is explicit, not a silent write.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+## A usable first screen
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+Support a useful choice with incomplete data. Explain the reason for a
+recommendation; do not require global grooming. Preserve readable type, focus,
+and a predictable way back on both displays. Show missing evidence as unknown.
+Progress, care and leisure are not a score. Additional detail belongs one
+explicit action away, not in front of the user's work.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## Verification and change control
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
-
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
-
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
-
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
-
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
-
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Inspect the worktree and preserve unrelated changes. Use disposable fixtures
+for tests that write. Verify bindings against loaded config sources; check the
+user-facing result on the appropriate device before calling it live-accepted.
+Never treat a docs cleanup as permission to stow, sync calendars, run live
+Emacs initialization, or modify the user's Org records. Record changes to these
+principles with the feature decision that motivates them.

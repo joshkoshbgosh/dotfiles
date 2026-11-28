@@ -11,6 +11,13 @@ feature's spec, plan and tasks before starting another feature. Keep runtime
 device policy and proof contracts in `../lifeos-coordinator`; the Org vault
 and its user manual in `../lifeos` are not a third planning tree.
 
+Fresh LifeOS handoff: start with the **Recover wireframes** and the
+**005 Today/recovery** entry in `specs/README.md`. Features 001–003 are
+historical records, not requests to regenerate planning artifacts. If the
+checkout has no local Spec Kit feature selection, run prerequisite checks
+with `SPECIFY_FEATURE_DIRECTORY="$PWD/specs/005-lifeos-today-recovery"`.
+Keep this design-first until implementation is explicitly requested.
+
 ## Repo Structure (Stow)
 ```
 config/<package>/... → ~/<path>
@@ -25,69 +32,4 @@ cd ~/Work/dotfiles/config && stow -t ~ hypr bin desktop
 stow -D -t ~ <package>  # remove symlinks
 ```
 
-
-## Current Backlog
-
-emacs:
-- emacs theme fixing
-- square brackets for next / previous (hunk, error....) 
-- tsconfig project errors display (not just file)
-- agent-shell
-- agent-review
-- agent-shell-manager
-- agent-shell-knockknock / agent-shell-notifications (configured to keep notifying at an interval if I don't respond / actively acknowledge somehow)
-- meta-agent-shell
-- acp-mobile
-- ghostel - installed
-- tts
-- investigate eca
-- investigate splitting init.el without breaking
-- emacs webview
-https://melpa.org/#/popup
-https://melpa.org/#/hydra
-https://melpa.org/#/hl-todo
-evil-surround
-restart-emacs
-evil-visualstar
-json-mode
-org-pomodoro
-org-ql
-org-present
-org-projectile
-org-project-capture
-org-gcal
-calfw-org
-org-sticky-header
-org-beautify-theme
-org-timeline
-org-drill
-org-sidebar
-org-dashboard
-org-wild-notifier
-org-agenda-property
-ob-typescript
-org-clock-convenience
-org-mobile-sync
-org-table-sticky-header
-org-time-budgets
-org-analyzer
-org-tidy
-org-side-tree
-timesheet
-
-
-general:
-- research wifi failing, requiring restart after 2 days
-- think about and setup cron jobs for agents
-- look into omarchy's webapp launching system
-- Learn / adapt system ergonomics (floating windows, keybindings) 
-- Bitwarden
-- LocalSend
-- Setup agent long-term memory + share across PC/Mac.
-- Explore feasible ways to respond via phone to agents blocked on my input.
-- nushell
-- Figure out efficient ways to do the most common/important things as a general user + software developer.
-- Setup jj
-- setup dcli (declarative arch)
-- Fix my storage setup
-- Configure auto shutdown after 24h of inactivity
+Inspect status before edits. Do not stow packages, initialize live Emacs, or write to the Org vault as part of a documentation change. Personal [ideas](docs/notes/ideas.md) are not agent tasks.
