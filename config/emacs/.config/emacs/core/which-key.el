@@ -61,21 +61,37 @@ Falls back to `which-key--show-buffer-side-window' when posframe is unavailable.
            :respect-header-line nil
            :respect-mode-line nil
            :override-parameters '((no-accept-focus . t)
-                                  (cursor-type . nil)))))
+                                  (cursor-type . nil)
+                                  (auto-hide-function . ignore)))))
     (which-key--show-buffer-side-window act-popup-dim)))
 
 (defun my/which-key--posframe-hide ()
-  "Hide the `which-key' posframe or fallback side window."
-  (when (and (fboundp 'posframe-hide)
-             (boundp 'which-key--buffer)
-             (buffer-live-p which-key--buffer))
-    (posframe-hide which-key--buffer))
-  (which-key--hide-buffer-side-window))
+  "Hide the `which-key' posframe or fallback side window.
+Never call `which-key--hide-buffer-side-window' while a posframe holds
+`which-key--buffer': its `quit-windows-on' finds the dedicated posframe
+child frame and invokes `frame-auto-hide-function' (`iconify-frame'),
+which on macOS miniaturizes the parent Emacs frame into the Dock."
+  (if (my/which-key--posframe-active-p)
+      (when (and (fboundp 'posframe-hide)
+                 (boundp 'which-key--buffer)
+                 (buffer-live-p which-key--buffer))
+        (posframe-hide which-key--buffer))
+    (when (and (fboundp 'posframe-delete-frame)
+               (boundp 'which-key--buffer)
+               (buffer-live-p which-key--buffer))
+      (posframe-delete-frame which-key--buffer))
+    (which-key--hide-buffer-side-window)))
 
 (defun my/which-key-posframe-toggle ()
   "Toggle floating posframe display for `which-key'."
   (interactive)
   (setq my/which-key-use-posframe (not my/which-key-use-posframe))
+  (if my/which-key-use-posframe
+      (which-key--hide-buffer-side-window)
+    (when (and (fboundp 'posframe-delete-frame)
+               (boundp 'which-key--buffer)
+               (buffer-live-p which-key--buffer))
+      (posframe-delete-frame which-key--buffer)))
   (my/which-key--posframe-hide)
   (message "which-key posframe %s"
            (if my/which-key-use-posframe "enabled" "disabled (using side-window)")))
@@ -100,4 +116,10 @@ Falls back to `which-key--show-buffer-side-window' when posframe is unavailable.
         which-key-custom-show-popup-function #'my/which-key--posframe-show
         which-key-custom-hide-popup-function #'my/which-key--posframe-hide)
   :config
+  ;; Purge any stale which-key posframe on config reload (e.g. an older
+  ;; child frame lacking `auto-hide-function' on macOS).
+  (when (and (fboundp 'posframe-delete-frame)
+             (boundp 'which-key--buffer)
+             (buffer-live-p which-key--buffer))
+    (posframe-delete-frame which-key--buffer))
   (which-key-mode 1))

@@ -245,22 +245,25 @@ cleanly beneath the candidate list without clipping off the bottom edge."
                               (propertize
                                " C-M-v / M-] scroll down · C-M-S-v / M-[ scroll up · M-d hide"
                                'face 'shadow))))
-              (posframe-show
-               buf
-               :poshandler #'my/vertico-doc-preview--poshandler
-               :width width
-               :height (if scrollable (1+ height) height)
-               :left-fringe 8
-               :right-fringe 8
-               :border-width 2
-               :border-color (vertico-posframe--get-border-color)
-               :background-color (face-attribute 'vertico-posframe :background nil t)
-               :foreground-color (face-attribute 'vertico-posframe :foreground nil t)
-               :lines-truncate nil
-               :respect-header-line scrollable
-               :respect-mode-line nil
-               :override-parameters '((no-accept-focus . t)
-                                      (cursor-type . nil))))))))))
+              (with-selected-window (vertico-posframe-last-window)
+                (posframe-show
+                 buf
+                 :poshandler #'my/vertico-doc-preview--poshandler
+                 :width width
+                 :height (if scrollable (1+ height) height)
+                 :left-fringe 8
+                 :right-fringe 8
+                 :border-width 2
+                 :border-color (vertico-posframe--get-border-color)
+                 :background-color (face-attribute 'vertico-posframe :background nil t)
+                 :foreground-color (face-attribute 'vertico-posframe :foreground nil t)
+                 :lines-truncate nil
+                 :respect-header-line scrollable
+                 :respect-mode-line nil
+                 :hidehandler #'vertico-posframe-hidehandler
+                 :override-parameters '((no-accept-focus . t)
+                                        (cursor-type . nil)
+                                        (auto-hide-function . ignore))))))))))
 
 (defun my/vertico-doc-preview--schedule (&rest _)
   "Schedule a debounced refresh of the docstring preview posframe."
@@ -325,7 +328,8 @@ cleanly beneath the candidate list without clipping off the bottom edge."
   :init
   (setq vertico-posframe-parameters
         '((left-fringe . 8)
-          (right-fringe . 8))
+          (right-fringe . 8)
+          (auto-hide-function . ignore))
         vertico-posframe-poshandler #'my/vertico-posframe-poshandler
         vertico-posframe-size-function #'my/vertico-posframe-size)
   :config

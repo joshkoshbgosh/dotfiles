@@ -149,4 +149,42 @@
     (should (string-match-p "✦ work › embark › tests" labels))
     (should (string-match-p "C-c v switch" hint))))
 
+(ert-deftest my/which-key-posframe-hide-never-quits-posframe-window ()
+  (require 'which-key)
+  (let ((wk-file (expand-file-name
+                  "../core/which-key.el"
+                  my/lifeos-workspaces-test-dir)))
+    (with-temp-buffer
+      (insert-file-contents wk-file)
+      (goto-char (point-min))
+      (while (re-search-forward "^(defun my/which-key--posframe-hide " nil t)
+        (goto-char (match-beginning 0))
+        (eval (read (current-buffer)) t))))
+  (let ((which-key--buffer (get-buffer-create " *which-key-test*"))
+        (posframe-hidden nil)
+        (posframe-deleted nil)
+        (side-window-hidden nil))
+    (unwind-protect
+        (progn
+          ;; Active posframe: hides posframe ONLY, never calls side-window hide
+          ;; (which calls `quit-windows-on' -> `iconify-frame' on macOS).
+          (cl-letf (((symbol-function 'my/which-key--posframe-active-p) (lambda () t))
+                    ((symbol-function 'posframe-hide) (lambda (_buf) (setq posframe-hidden t)))
+                    ((symbol-function 'which-key--hide-buffer-side-window)
+                     (lambda () (setq side-window-hidden t))))
+            (my/which-key--posframe-hide)
+            (should posframe-hidden)
+            (should-not side-window-hidden))
+          ;; Inactive posframe: deletes stale posframe before hiding side window.
+          (setq posframe-hidden nil posframe-deleted nil side-window-hidden nil)
+          (cl-letf (((symbol-function 'my/which-key--posframe-active-p) (lambda () nil))
+                    ((symbol-function 'posframe-delete-frame)
+                     (lambda (_buf) (setq posframe-deleted t)))
+                    ((symbol-function 'which-key--hide-buffer-side-window)
+                     (lambda () (setq side-window-hidden t))))
+            (my/which-key--posframe-hide)
+            (should posframe-deleted)
+            (should side-window-hidden)))
+      (kill-buffer which-key--buffer))))
+
 (provide 'lifeos-workspaces-test)
