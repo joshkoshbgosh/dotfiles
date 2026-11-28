@@ -316,9 +316,14 @@ All Emacs paths are below `config/emacs/.config/emacs/`.
 | `org/lifeos-forecast.el` | Visible read-only heuristic |
 | `org/lifeos-schedule.el` | Candidate lifecycle and workbench, accepted-plan parsing, guarded acceptance, bounded restore |
 | `org/lifeos-solver.el` | Protocol v3 normalization, config, async process, portfolio/scenario/query UI, reports |
+| `org/lifeos-agenda.el` | LifeOS agenda formatting (aligned columns, native TODO faces, targeted status badges, relative dates), native Org agenda dashboard (`Morning routine` at top), and Embark heading/status targets |
+| `org/org-other-agenda.el` | Primary TextUI board integration (`org-other-agenda`) registering LifeOS section providers on Today/Agenda tabs with automatic fallback to native Org agenda |
+| `org/lifeos-workspaces.el` | Named `space-tree` mental-state workspaces (`work`, `recover`, `agenda`, `plan`, `plan/policy`, `groom`, `reflect`) with lazy role-based layouts and `C-c v` switcher |
+| `org/lifeos-recover.el` | Calm Recover/Today surface (`display-buffer` single-pane entry + `|` detail toggle), reconciled 6-step recommendation, prep/leave banner, ephemeral daily overrides, and plan adapters |
+| `org/lifeos-replan.el` | On-demand `Replan from now` workflow, consequence review, protected commitments, and guarded acceptance |
 | `org/lifeos-supertag.el` | Canonical tag identity and projections |
 | `org/org-gcal.el` | Calendar import, freshness/coverage evidence, polling |
-| `leader/general.el` | Leader bindings |
+| `keys/global.el` | Global `C-c` personal bindings (`C-c t` Recover, `C-c g` Agenda, `C-c v` Workspaces) |
 | `../lifeos-coordinator/solver/src/protocol.ts` | Executable wire schemas |
 | `../lifeos-coordinator/solver/src/candidate.ts` | Candidate transformations, attribution, omissions, and evidence |
 | `../lifeos-coordinator/solver/src/solver.ts` | Z3 constraints, optimization, cores, stress, queries |

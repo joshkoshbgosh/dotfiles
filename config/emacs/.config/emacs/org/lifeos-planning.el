@@ -3132,6 +3132,8 @@ FORECAST contributes fixed and proposed placements; ANALYSIS supplies task recor
 (defun my/lifeos-invalidate-project-analysis (&rest _)
   "Mark shared project analysis stale and schedule one idle rebuild."
   (setq my/lifeos-project-analysis-stale t)
+  (when (fboundp 'my/lifeos-recover-mark-stale)
+    (my/lifeos-recover-mark-stale "Authoritative Org input changed."))
   (when (timerp my/lifeos-project-analysis-timer)
     (cancel-timer my/lifeos-project-analysis-timer))
   (setq my/lifeos-project-analysis-timer

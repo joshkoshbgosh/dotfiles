@@ -10,8 +10,12 @@
   (add-to-list 'load-path directory)
   (load (expand-file-name "lifeos-planning.el" directory) nil t)
   (load (expand-file-name "lifeos-forecast.el" directory) nil t)
+  (load (expand-file-name "lifeos-schedule.el" directory) nil t)
   (load (expand-file-name "lifeos-solver.el" directory) nil t)
   (load (expand-file-name "lifeos-agenda.el" directory) nil t)
+  (load (expand-file-name "lifeos-recover.el" directory) nil t)
+  (load (expand-file-name "lifeos-replan.el" directory) nil t)
+  (load (expand-file-name "lifeos-workspaces.el" directory) nil t)
   (autoload 'my/org-gcal-fetch (expand-file-name "org-gcal.el" directory) nil t)
   (autoload 'my/org-gcal-full-refresh (expand-file-name "org-gcal.el" directory) nil t))
 
@@ -53,50 +57,92 @@
 
 (ert-deftest my/lifeos-manual-documented-commands-exist ()
   (dolist (command '(org-capture org-agenda my/lifeos-agenda
-                       my/lifeos-agenda-refresh my/lifeos-explain-at-point
+                      my/lifeos-agenda-native
+                      my/lifeos-agenda-refresh my/lifeos-explain-at-point
+                      my/lifeos-workspace-switch my/lifeos-workspace-work
+                      my/lifeos-workspace-create-by-path
+                      my/lifeos-workspace-create-child
+                      my/lifeos-workspace-create-sibling
+                      my/lifeos-workspace-create-top-level
+                      my/lifeos-workspace-rename-node
+                      my/lifeos-workspace-delete-node
+                      my/lifeos-workspace-reset-node
+                      my/lifeos-workspace-recover my/lifeos-workspace-agenda
+                      my/lifeos-workspace-plan my/lifeos-workspace-plan-policy
+                      my/lifeos-workspace-groom my/lifeos-workspace-reflect
                       my/lifeos-next-diagnostic my/lifeos-previous-diagnostic
                       my/lifeos-groom-task my/lifeos-needs-grooming
                       my/lifeos-break-down-task my/lifeos-set-remaining-effort
                       my/lifeos-refresh-buffer-diagnostics
                       my/lifeos-refresh-project-analysis
                       my/lifeos-groom-project my/lifeos-settings
-                     my/lifeos-solver-show-portfolio-review
-                     my/lifeos-scheduling-review-fixture
-                     my/lifeos-scheduling-review-live
-                     my/lifeos-solver-show-shadow-result
-                     my/lifeos-solver-show-raw-json
-                     my/lifeos-solver-show-discrepancies
-                     my/lifeos-solver-scenario-menu my/lifeos-solver-negotiate
-                     my/org-gcal-fetch my/org-gcal-full-refresh))
+                      my/lifeos-solver-show-portfolio-review
+                      my/lifeos-scheduling-review-fixture
+                      my/lifeos-scheduling-review-live
+                      my/lifeos-solver-show-shadow-result
+                      my/lifeos-solver-show-raw-json
+                      my/lifeos-solver-show-discrepancies
+                      my/lifeos-solver-scenario-menu my/lifeos-solver-negotiate
+                      my/lifeos-recover my/lifeos-recover-refresh
+                      my/lifeos-recover-act-on-move my/lifeos-recover-visit-source
+                      my/lifeos-recover-inspect-at-point
+                      my/lifeos-recover-resolve-decision
+                      my/lifeos-recover-show-ready-work
+                      my/lifeos-recover-show-checklist
+                      my/lifeos-recover-show-secondary
+                      my/lifeos-recover-check-in my/lifeos-recover-reset-override
+                      my/lifeos-recover-back my/lifeos-recover-toggle-detail
+                      my/lifeos-recover-help
+                      my/lifeos-replan-from-now my/lifeos-replan-accept-command
+                      my/lifeos-replan-cancel-command my/lifeos-replan-help
+                      my/org-gcal-fetch my/org-gcal-full-refresh))
     (should (commandp command))))
 
 (ert-deftest my/lifeos-manual-leader-bindings-match-configuration ()
-  (let ((leader-file
+  (let ((keys-file
          (expand-file-name
-          "../leader/general.el"
+          "../keys/global.el"
           my/lifeos-doc-test-module-directory)))
     (with-temp-buffer
-      (insert-file-contents leader-file)
+      (insert-file-contents keys-file)
       (let ((source (buffer-string)))
-         (dolist (binding '(("n a" . my/lifeos-agenda)
-                            ("n A" . org-agenda)
-                            ("n p e" . my/lifeos-explain-at-point)
-                           ("n p n" . my/lifeos-next-diagnostic)
-                           ("n p p" . my/lifeos-previous-diagnostic)
-                           ("n p m" . my/lifeos-groom-project)
-                           ("n p c" . my/lifeos-settings)
-                           ("n p P" . my/lifeos-solver-show-portfolio-review)
-                           ("n p s" . my/lifeos-solver-show-shadow-result)
-                           ("n p j" . my/lifeos-solver-show-raw-json)
-                           ("n p d" . my/lifeos-solver-show-discrepancies)
-                           ("n p S" . my/lifeos-solver-scenario-menu)
-                           ("n p q" . my/lifeos-solver-negotiate)
-                           ("n p g" . my/org-gcal-fetch)
-                           ("n p G" . my/org-gcal-full-refresh)))
+        (dolist (binding '(("C-c a" . org-agenda)
+                           ("C-c c" . org-capture)
+                           ("C-c g" . my/lifeos-agenda)
+                           ("C-c t" . my/lifeos-recover)
+                           ("C-c v" . my/lifeos-workspace-switch)
+                           ("C-c j" . my/org-open-today)))
           (should (string-match-p
-                   (format "\\\"%s\\\"[[:space:]]+'(%s"
-                           (regexp-quote (car binding)) (regexp-quote (symbol-name (cdr binding))))
+                   (format "\\\"%s\\\"[[:space:]]+#'%s"
+                           (regexp-quote (car binding))
+                           (regexp-quote (symbol-name (cdr binding))))
                    source)))))))
+
+(ert-deftest my/lifeos-recover-guide-documents-workflows-and-ephemeral-boundary ()
+  (let ((guide-file
+         (expand-file-name
+          "../../../../../docs/lifeos-recover-guide.md"
+          my/lifeos-doc-test-module-directory)))
+    (should (file-readable-p guide-file))
+    (with-temp-buffer
+      (insert-file-contents guide-file)
+      (let ((text (buffer-string)))
+        (dolist (phrase '("my/lifeos-recover"
+                          "my/lifeos-replan-from-now"
+                          "my/lifeos-recover-check-in"
+                          "ONE MOVE"
+                          "DECISIONS"
+                          "[Ready work]"
+                          "No known deadlines"
+                          "still needed?"
+                          "Stayed"
+                          "Moved / Placed"
+                          "Deferred"
+                          "No Longer Fits"
+                          "ephemeral"
+                          "second editable accepted schedule"
+                          "Accepted schedule"))
+          (should (string-match-p (regexp-quote phrase) text)))))))
 
 (ert-deftest my/lifeos-manual-enums-match-canonical-vocabularies ()
   (let ((reference (expand-file-name "reference.org" my/lifeos-doc-test-directory)))

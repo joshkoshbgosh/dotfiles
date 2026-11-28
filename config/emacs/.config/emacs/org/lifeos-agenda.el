@@ -1,11 +1,14 @@
 ;; -*- lexical-binding: t -*-
-;;; org/lifeos-agenda.el --- Unified LifeOS agenda dashboard
+;;; org/lifeos-agenda.el --- Unified LifeOS agenda dashboard and shared row formatters
 
 ;;; Commentary:
 
-;; Extends a native one-day Org agenda with bounded action, exception, planning
-;; status, and project blocks.  Source-backed rows retain Org markers so native
-;; agenda navigation and Embark heading actions continue to work.
+;; Provides LifeOS dashboard row/section formatting (aligned columns, native
+;; Org TODO faces, targeted semantic badges, relative dates, and per-row hover
+;; highlighting) shared by both the primary `org-other-agenda' board and the
+;; native Org Agenda fallback (`C-u C-c g' / `C-c a d').  Source-backed rows
+;; retain Org markers so native agenda navigation and Embark heading actions
+;; continue to work.
 
 ;;; Code:
 
@@ -28,24 +31,31 @@
   :type 'integer
   :group 'my/lifeos)
 
+(defcustom my/lifeos-agenda-prefer-other-agenda t
+  "When non-nil, `my/lifeos-agenda' opens `org-other-agenda' if available.
+Pass a prefix argument (`C-u C-c g') or call `my/lifeos-agenda-native' to open
+the classic native Org Agenda dashboard."
+  :type 'boolean
+  :group 'my/lifeos)
+
 (defface my/lifeos-agenda-good
-  '((t :inherit success))
-  "Face for healthy LifeOS agenda status."
+  '((t :inherit success :weight semi-bold))
+  "Face for healthy LifeOS agenda badges and status values."
   :group 'my/lifeos)
 
 (defface my/lifeos-agenda-warning
-  '((t :inherit warning))
-  "Face for LifeOS agenda status needing attention."
+  '((t :inherit warning :weight semi-bold))
+  "Face for LifeOS agenda badges and dates needing attention."
   :group 'my/lifeos)
 
 (defface my/lifeos-agenda-error
-  '((t :inherit error))
-  "Face for invalid or infeasible LifeOS agenda status."
+  '((t :inherit error :weight semi-bold))
+  "Face for invalid, overdue, or infeasible LifeOS agenda badges and dates."
   :group 'my/lifeos)
 
 (defface my/lifeos-agenda-muted
   '((t :inherit shadow))
-  "Face for inactive LifeOS agenda status."
+  "Face for secondary metadata and inactive LifeOS agenda items."
   :group 'my/lifeos)
 
 (defvar-local my/lifeos-agenda--snapshot nil
@@ -63,19 +73,109 @@
           :task-diagnostics (my/lifeos--forecast-task-diagnostics forecast)
           :built-at (current-time) :dashboard-local t)))
 
+(defun my/lifeos-agenda--current-snapshot ()
+  "Return the cached snapshot if fresh, otherwise build a local snapshot."
+  (if (and my/lifeos-project-analysis-cache
+           (not my/lifeos-project-analysis-stale))
+      my/lifeos-project-analysis-cache
+    (my/lifeos-agenda--build-local-snapshot)))
+
 (defun my/lifeos-agenda--refresh-snapshot ()
   "Select current local data for one dashboard rendering pass."
   (setq-local my/lifeos-agenda--snapshot
-              (if (and my/lifeos-project-analysis-cache
-                       (not my/lifeos-project-analysis-stale))
-                  my/lifeos-project-analysis-cache
-                (my/lifeos-agenda--build-local-snapshot))))
+              (my/lifeos-agenda--current-snapshot)))
 
-(defun my/lifeos-agenda--analysis ()
-  "Return the analysis displayed by the current dashboard."
-  (plist-get (or my/lifeos-agenda--snapshot
+(defun my/lifeos-agenda--analysis (&optional snapshot)
+  "Return the analysis displayed by SNAPSHOT or the current dashboard."
+  (plist-get (or snapshot
+                 my/lifeos-agenda--snapshot
                  (my/lifeos-agenda--refresh-snapshot))
              :analysis))
+
+;;; --- Formatting helpers (shared with `org-other-agenda') ---
+
+(defun my/lifeos-agenda--pad-cell (text width &optional face align-right)
+  "Truncate or pad TEXT to WIDTH display columns with optional FACE.
+When ALIGN-RIGHT is non-nil, pad on the left."
+  (let* ((raw (or text ""))
+         (clipped (truncate-string-to-width raw width nil nil "…"))
+         (pad (make-string (max 0 (- width (string-width clipped))) ?\s))
+         (padded (if align-right (concat pad clipped) (concat clipped pad))))
+    (if face (propertize padded 'face face) padded)))
+
+(defun my/lifeos-agenda--todo-face (state &optional marker)
+  "Return Org's native TODO keyword face for STATE using MARKER's buffer."
+  (when (and (stringp state) (not (string-empty-p state)))
+    (if (and (markerp marker) (buffer-live-p (marker-buffer marker)))
+        (with-current-buffer (marker-buffer marker)
+          (org-get-todo-face state))
+      (org-get-todo-face state))))
+
+(defun my/lifeos-agenda--format-todo (state &optional marker width)
+  "Return STATE padded to WIDTH (default 7) with Org's native TODO face."
+  (let* ((w (or width 7))
+         (text (or state ""))
+         (clipped (truncate-string-to-width text w nil nil "…"))
+         (pad (make-string (max 0 (- w (string-width clipped))) ?\s))
+         (face (my/lifeos-agenda--todo-face text marker)))
+    (concat (if face (propertize clipped 'face face) clipped) pad)))
+
+(defun my/lifeos-agenda--format-relative-date (deadline &optional today-days width)
+  "Format DEADLINE as a compact relative date padded to WIDTH (default 10).
+TODAY-DAYS defaults to `(org-today)' and may be supplied for testing.
+Hovering reveals the exact ISO date via `help-echo'."
+  (let* ((w (or width 10))
+         (iso (and (stringp deadline) (my/lifeos--deadline-date deadline))))
+    (if (or (null iso) (string-empty-p iso))
+        (my/lifeos-agenda--pad-cell "—" w 'my/lifeos-agenda-muted)
+      (let* ((target-days (org-time-string-to-absolute iso))
+             (today (or today-days (org-today)))
+             (delta (- target-days today))
+             (weekday (format-time-string
+                       "%a" (encode-time 0 0 12
+                                         (nth 1 (calendar-gregorian-from-absolute target-days))
+                                         (nth 0 (calendar-gregorian-from-absolute target-days))
+                                         (nth 2 (calendar-gregorian-from-absolute target-days)))))
+             (label
+              (cond
+               ((= delta 0) "today")
+               ((= delta 1) "tomorrow")
+               ((= delta -1) "1d ago")
+               ((and (< delta -1) (> delta -14)) (format "%dd ago" (- delta)))
+               ((<= delta -14) (format "%dw ago" (/ (- delta) 7)))
+               ((and (> delta 1) (< delta 14)) (format "in %dd" delta))
+               ((<= delta 42) (format "in %dw" (/ delta 7)))
+               (t
+                (pcase-let ((`(,m ,d ,y)
+                             (calendar-gregorian-from-absolute target-days)))
+                  (format-time-string "%b %e" (encode-time 0 0 12 d m y))))))
+             (face
+              (cond
+               ((< delta 0) 'my/lifeos-agenda-error)
+               ((<= delta 3) 'my/lifeos-agenda-warning)
+               ((<= delta 13) 'default)
+               (t 'my/lifeos-agenda-muted)))
+             (cell (my/lifeos-agenda--pad-cell label w face)))
+        (propertize cell 'help-echo (format "Due %s (%s)" iso weekday))))))
+
+(defun my/lifeos-agenda--badge-face (label)
+  "Return the targeted semantic face for exception or status badge LABEL."
+  (pcase label
+    ((or "GROOM" "NEED INFO" "DOES NOT FIT" "AUTH REQUIRED") 'my/lifeos-agenda-error)
+    ((or "BLOCKED" "WAITING" "CHECK" "AT RISK" "STALE" "FETCHING" "UNKNOWN")
+     'my/lifeos-agenda-warning)
+    ((or "FITS" "CURRENT") 'my/lifeos-agenda-good)
+    ((or "INACTIVE" "LOCAL" "LOCAL ONLY") 'my/lifeos-agenda-muted)
+    (_ 'my/lifeos-agenda-muted)))
+
+(defun my/lifeos-agenda--format-badge (label &optional width)
+  "Format semantic badge LABEL padded to WIDTH with targeted color only."
+  (let* ((w (or width 9))
+         (text (or label ""))
+         (clipped (truncate-string-to-width text w nil nil "…"))
+         (pad (make-string (max 0 (- w (string-width clipped))) ?\s)))
+    (concat (propertize clipped 'face (my/lifeos-agenda--badge-face text))
+            pad)))
 
 (defun my/lifeos-agenda--insert-header (title)
   "Insert a dashboard section header named TITLE."
@@ -86,19 +186,23 @@
   (insert (propertize (concat "  " text "\n")
                       'face 'my/lifeos-agenda-muted)))
 
-(defun my/lifeos-agenda--insert-heading-row (text marker &optional face properties)
-  "Insert agenda row TEXT linked to MARKER with FACE and PROPERTIES."
+(defun my/lifeos-agenda--insert-heading-row (text marker &optional properties)
+  "Insert agenda row TEXT linked to MARKER with optional PROPERTIES.
+Applies `mouse-face' strictly to the line text (excluding the trailing
+newline) so hovering highlights only the single row under the cursor."
   (let ((start (point)))
     (insert "  " text "\n")
-    (when (and (markerp marker) (marker-buffer marker))
-      (add-text-properties
-       start (point)
-       (list 'org-marker marker 'org-hd-marker marker
-             'mouse-face 'highlight 'rear-nonsticky t)))
-    (when face
-      (add-face-text-property start (1- (point)) face nil))
-    (when properties
-      (add-text-properties start (point) properties))))
+    (let ((line-end (1- (point))))
+      (when (and (markerp marker) (marker-buffer marker))
+        (add-text-properties
+         start line-end
+         (list 'org-marker marker 'org-hd-marker marker
+               'mouse-face 'highlight 'rear-nonsticky t))
+        (add-text-properties
+         line-end (point)
+         (list 'org-marker marker 'org-hd-marker marker)))
+      (when properties
+        (add-text-properties start line-end properties)))))
 
 (defun my/lifeos-agenda--record-deadline-date (record)
   "Return RECORD's deadline date, sorting missing dates last."
@@ -139,43 +243,54 @@
            (my/lifeos-agenda--record-rank left)
            (my/lifeos-agenda--record-rank right)))))
 
-(defun my/lifeos-agenda--task-detail (record)
-  "Return compact decision metadata for task RECORD."
-  (string-join
-   (delq nil
-         (list (when-let* ((minutes (plist-get record :minutes)))
-                 (my/lifeos--format-minutes minutes))
-               (plist-get record :work-mode)
-               (when-let* ((deadline (plist-get record :deadline)))
-                 (concat "due " (my/lifeos--deadline-date deadline)))))
-   "  "))
+(defun my/lifeos-agenda--format-task-row (record &optional label today-days)
+  "Return an aligned, semantically styled string for task RECORD.
+Optional LABEL adds a targeted-color exception badge column.
+The heading title stays in `default' face (never washed in red or yellow);
+TODO keywords inherit Org's native TODO face and dates render relatively."
+  (let* ((marker (plist-get record :marker))
+         (state (or (plist-get record :state) ""))
+         (title (or (plist-get record :title) "Untitled"))
+         (minutes (plist-get record :minutes))
+         (effort (if (numberp minutes) (my/lifeos--format-minutes minutes) "—"))
+         (mode (or (plist-get record :work-mode) "—"))
+         (deadline (plist-get record :deadline))
+         (title-width (if label 32 38)))
+    (concat
+     (if label (concat (my/lifeos-agenda--format-badge label 8) " ") "")
+     (my/lifeos-agenda--format-todo state marker 8)
+     (my/lifeos-agenda--pad-cell title title-width nil)
+     "  "
+     (my/lifeos-agenda--pad-cell effort 7 'my/lifeos-agenda-muted t)
+     "  "
+     (my/lifeos-agenda--pad-cell mode 8 'my/lifeos-agenda-muted)
+     "  "
+     (my/lifeos-agenda--format-relative-date deadline today-days 10))))
 
-(defun my/lifeos-agenda--task-row (record &optional label face)
-  "Insert task RECORD with optional LABEL and FACE."
-  (let ((detail (my/lifeos-agenda--task-detail record)))
-    (my/lifeos-agenda--insert-heading-row
-     (format "%s%-7s %s%s"
-             (if label (format "%-9s " label) "")
-             (or (plist-get record :state) "")
-             (or (plist-get record :title) "Untitled")
-             (if (string-empty-p detail) "" (concat "    " detail)))
-     (plist-get record :marker) face)))
+(defun my/lifeos-agenda--task-row (record &optional label)
+  "Insert task RECORD with optional exception badge LABEL."
+  (my/lifeos-agenda--insert-heading-row
+   (my/lifeos-agenda--format-task-row record label)
+   (plist-get record :marker)))
+
+(defun my/lifeos-agenda--ready-records (analysis)
+  "Return sorted valid, unblocked executable task records from ANALYSIS."
+  (let ((edges (plist-get analysis :edges)))
+    (my/lifeos-agenda--sort-records
+     (seq-filter
+      (lambda (record)
+        (and (plist-get record :eligible)
+             (plist-get record :executable)
+             (member (plist-get record :state) '("TODO" "NEXT"))
+             (null (alist-get (plist-get record :id) edges nil nil #'equal))))
+      (plist-get analysis :all-records)))))
 
 (defun my/lifeos-agenda-ready (_match)
   "Insert a bounded list of valid, unblocked executable work."
   (my/lifeos-agenda--refresh-snapshot)
   (let* ((inhibit-read-only t)
          (analysis (my/lifeos-agenda--analysis))
-         (edges (plist-get analysis :edges))
-         (records
-          (seq-filter
-           (lambda (record)
-             (and (plist-get record :eligible)
-                  (plist-get record :executable)
-                  (member (plist-get record :state) '("TODO" "NEXT"))
-                  (null (alist-get (plist-get record :id) edges nil nil #'equal))))
-           (plist-get analysis :all-records)))
-         (sorted (my/lifeos-agenda--sort-records records))
+         (sorted (my/lifeos-agenda--ready-records analysis))
          (shown (seq-take sorted my/lifeos-agenda-ready-limit)))
     (my/lifeos-agenda--insert-header "Next actions")
     (if shown
@@ -218,9 +333,7 @@
     (if shown
         (dolist (record shown)
           (my/lifeos-agenda--task-row
-           record (my/lifeos-agenda--attention-label record analysis)
-           (if (plist-get record :eligible)
-               'my/lifeos-agenda-warning 'my/lifeos-agenda-error)))
+           record (my/lifeos-agenda--attention-label record analysis)))
       (my/lifeos-agenda--insert-empty "No task exceptions."))
     (when (> (length records) (length shown))
       (let ((start (point)))
@@ -228,7 +341,7 @@
          (format "%d more exceptions hidden; use C-. here for actions."
                  (- (length records) (length shown))))
         (add-text-properties
-         start (point)
+         start (1- (point))
          (list 'lifeos-agenda-target 'status 'mouse-face 'highlight
                'rear-nonsticky t))))
     (insert "\n")))
@@ -252,21 +365,30 @@
           nil 'file))))
     (nreverse records)))
 
-(defun my/lifeos-agenda-routines (_match)
-  "Insert compact morning, afternoon, and evening routine blocks."
+(defun my/lifeos-agenda--format-routine-row (record)
+  "Return a styled routine row with native Org TODO keyword coloring."
+  (concat (my/lifeos-agenda--format-todo
+           (plist-get record :state) (plist-get record :marker) 8)
+          (or (plist-get record :title) "Untitled")))
+
+(defun my/lifeos-agenda-routine-periods (periods)
+  "Insert compact routine blocks for each day-part in PERIODS."
   (let ((inhibit-read-only t))
-    (dolist (period '("morning" "afternoon" "evening"))
+    (dolist (period periods)
       (let ((records (my/lifeos-agenda--routine-records period)))
         (my/lifeos-agenda--insert-header
          (format "%s routine" (capitalize period)))
         (if records
             (dolist (record records)
               (my/lifeos-agenda--insert-heading-row
-               (format "%-7s %s" (plist-get record :state)
-                       (plist-get record :title))
+               (my/lifeos-agenda--format-routine-row record)
                (plist-get record :marker)))
           (my/lifeos-agenda--insert-empty "No remaining routine items."))
         (insert "\n")))))
+
+(defun my/lifeos-agenda-routines (_match)
+  "Insert compact morning, afternoon, and evening routine blocks."
+  (my/lifeos-agenda-routine-periods '("morning" "afternoon" "evening")))
 
 (defun my/lifeos-agenda--solver-pair (analysis)
   "Return solver result and context suitable for dashboard ANALYSIS."
@@ -307,18 +429,19 @@
     ("DOES NOT FIT" 'my/lifeos-agenda-error)
     (_ 'my/lifeos-agenda-warning)))
 
-(defun my/lifeos-agenda-status (_match)
-  "Insert compact general planning and freshness values."
-  (let* ((inhibit-read-only t)
-         (analysis (my/lifeos-agenda--analysis))
+(defun my/lifeos-agenda--status-summary (&optional snapshot)
+  "Compute structured status values from SNAPSHOT or the current dashboard."
+  (let* ((snap (or snapshot my/lifeos-agenda--snapshot
+                   (my/lifeos-agenda--refresh-snapshot)))
+         (analysis (plist-get snap :analysis))
          (pair (my/lifeos-agenda--solver-pair analysis))
          (result (car pair))
          (context (cdr pair))
          (evidence (my/lifeos-solver--portfolio-evidence-state result context))
          (planning (my/lifeos-schedule-portfolio-status result context))
+         (calendar (my/lifeos-agenda--calendar-status))
          (needs-info
-          (length (plist-get (plist-get my/lifeos-agenda--snapshot :forecast)
-                             :data-errors)))
+          (length (plist-get (plist-get snap :forecast) :data-errors)))
          (incomplete-projects
           (seq-count (lambda (project)
                        (eq (plist-get project :definition-status) 'incomplete))
@@ -328,23 +451,52 @@
            (lambda (total summary)
              (+ total (or (plist-get summary :unplaced-count) 0)))
            (let (values)
-             (maphash (lambda (_key value) (push value values))
-                      (plist-get my/lifeos-agenda--snapshot :summaries))
+             (when (hash-table-p (plist-get snap :summaries))
+               (maphash (lambda (_key value) (push value values))
+                        (plist-get snap :summaries)))
              values)
-           0))
-         (line (format "  Planning: %s    Evidence: %s    Calendar: %s\n"
-                       planning evidence (my/lifeos-agenda--calendar-status)))
-         (details (format "  Needs info: %d headings, %d projects    Unplaced: %d    C-. actions\n"
-                          needs-info incomplete-projects unplaced)))
+           0)))
+    (list :planning planning :evidence evidence :calendar calendar
+          :needs-info needs-info :incomplete-projects incomplete-projects
+          :unplaced unplaced)))
+
+(defun my/lifeos-agenda--format-status-lines (summary)
+  "Return `(PRIMARY-LINE . DETAILS-LINE)' styled with targeted value faces."
+  (let* ((planning (plist-get summary :planning))
+         (evidence (plist-get summary :evidence))
+         (calendar (plist-get summary :calendar))
+         (primary
+          (concat
+           (propertize "Planning: " 'face 'my/lifeos-agenda-muted)
+           (propertize planning 'face (my/lifeos-agenda--status-face planning))
+           "    "
+           (propertize "Evidence: " 'face 'my/lifeos-agenda-muted)
+           (propertize evidence 'face (my/lifeos-agenda--badge-face evidence))
+           "    "
+           (propertize "Calendar: " 'face 'my/lifeos-agenda-muted)
+           (propertize calendar 'face (my/lifeos-agenda--badge-face calendar))))
+         (details
+          (propertize
+           (format "Needs info: %d headings, %d projects    Unplaced: %d    C-. actions"
+                   (plist-get summary :needs-info)
+                   (plist-get summary :incomplete-projects)
+                   (plist-get summary :unplaced))
+           'face 'my/lifeos-agenda-muted)))
+    (cons primary details)))
+
+(defun my/lifeos-agenda-status (_match)
+  "Insert compact general planning and freshness values."
+  (let* ((inhibit-read-only t)
+         (lines (my/lifeos-agenda--format-status-lines
+                 (my/lifeos-agenda--status-summary))))
     (my/lifeos-agenda--insert-header "LifeOS status")
-    (let ((start (point)))
-      (insert line details)
-      (add-text-properties
-       start (point)
-       (list 'lifeos-agenda-target 'status 'mouse-face 'highlight
-             'rear-nonsticky t))
-      (add-face-text-property start (+ start (length line) -1)
-                              (my/lifeos-agenda--status-face planning) nil))
+    (dolist (text (list (car lines) (cdr lines)))
+      (let ((start (point)))
+        (insert "  " text "\n")
+        (add-text-properties
+         start (1- (point))
+         (list 'lifeos-agenda-target 'status 'mouse-face 'highlight
+               'rear-nonsticky t))))
     (insert "\n")))
 
 (defun my/lifeos-agenda--project-result (portfolio project)
@@ -392,37 +544,58 @@
         (t 'track)))
 
 (defun my/lifeos-agenda--project-face (status)
-  "Return a face for project STATUS."
+  "Return a face for project STATUS badge."
   (pcase status
     ("FITS" 'my/lifeos-agenda-good)
-    ("LOCAL" 'default)
+    ("LOCAL" 'my/lifeos-agenda-muted)
     ("INACTIVE" 'my/lifeos-agenda-muted)
     ("AT RISK" 'my/lifeos-agenda-warning)
     (_ 'my/lifeos-agenda-error)))
 
-(defun my/lifeos-agenda--project-row (item)
-  "Insert one compact project ITEM."
+(defun my/lifeos-agenda--format-project-row (item &optional today-days)
+  "Return an aligned, targeted-style string for project ITEM.
+Only the status badge, urgent/overdue relative date, and warning finding
+carry alert colors; the project title remains clean and readable."
   (let* ((project (plist-get item :project))
          (summary (plist-get item :summary))
          (result (plist-get item :result))
          (status (plist-get item :status))
-         (deadline-date (my/lifeos--deadline-date (plist-get project :deadline)))
-         (deadline (if (string-empty-p deadline-date) "none" deadline-date))
+         (inactive-p (equal status "INACTIVE"))
+         (title-face (if inactive-p 'my/lifeos-agenda-muted nil))
          (remaining (or (plist-get project :remaining-effort-minutes)
                         (when (> (or (plist-get summary :left-minutes) 0) 0)
-                          (plist-get summary :left-minutes)))))
+                          (plist-get summary :left-minutes))))
+         (left-str (if (numberp remaining)
+                       (my/lifeos--format-minutes remaining)
+                     "unknown"))
+         (left-face (if (and (not (numberp remaining)) (not inactive-p))
+                        'my/lifeos-agenda-warning
+                      'my/lifeos-agenda-muted))
+         (finding (my/lifeos-agenda--project-finding project summary result))
+         (finding-face (cond
+                        (inactive-p 'my/lifeos-agenda-muted)
+                        ((equal status "NEED INFO") 'my/lifeos-agenda-error)
+                        ((equal status "AT RISK") 'my/lifeos-agenda-warning)
+                        (t 'my/lifeos-agenda-muted))))
+    (concat
+     (my/lifeos-agenda--format-badge status 10)
+     " "
+     (my/lifeos-agenda--pad-cell (or (plist-get project :title) "Untitled")
+                                 30 title-face)
+     "  "
+     (my/lifeos-agenda--format-relative-date
+      (plist-get project :deadline) today-days 10)
+     "  "
+     (my/lifeos-agenda--pad-cell left-str 8 left-face t)
+     "  "
+     (my/lifeos-agenda--pad-cell finding 42 finding-face))))
+
+(defun my/lifeos-agenda--project-row (item)
+  "Insert one compact project ITEM."
+  (let ((project (plist-get item :project)))
     (my/lifeos-agenda--insert-heading-row
-     (format "%-10s %-32s  due %-10s  left %-6s  %s"
-             status
-             (truncate-string-to-width
-              (or (plist-get project :title) "Untitled") 32 nil nil "...")
-             deadline
-             (if (numberp remaining)
-                 (my/lifeos--format-minutes remaining) "unknown")
-             (truncate-string-to-width
-              (my/lifeos-agenda--project-finding project summary result)
-              48 nil nil "..."))
-     (plist-get project :marker) (my/lifeos-agenda--project-face status)
+     (my/lifeos-agenda--format-project-row item)
+     (plist-get project :marker)
      (list 'lifeos-project-id (plist-get project :id)))))
 
 (defun my/lifeos-agenda--project-sort-p (left right)
@@ -434,18 +607,20 @@
         (string< (or (plist-get a :title) "") (or (plist-get b :title) ""))
       (string< ad bd))))
 
-(defun my/lifeos-agenda-projects (_match)
-  "Insert every project, grouped by computed attention state."
-  (let* ((inhibit-read-only t)
-         (analysis (my/lifeos-agenda--analysis))
+(defun my/lifeos-agenda--grouped-projects (&optional snapshot)
+  "Return alist of `((attention . ITEMS) (track . ITEMS) (inactive . ITEMS))'."
+  (let* ((snap (or snapshot my/lifeos-agenda--snapshot
+                   (my/lifeos-agenda--refresh-snapshot)))
+         (analysis (plist-get snap :analysis))
          (pair (my/lifeos-agenda--solver-pair analysis))
          (result (car pair)) (context (cdr pair))
          (evidence (my/lifeos-solver--portfolio-evidence-state result context))
          (portfolio (and result (alist-get 'baselinePortfolio result)))
-         (summaries (plist-get my/lifeos-agenda--snapshot :summaries))
+         (summaries (plist-get snap :summaries))
          groups)
     (dolist (project (plist-get analysis :projects))
-      (let* ((summary (or (gethash (plist-get project :key) summaries)
+      (let* ((summary (or (and (hash-table-p summaries)
+                               (gethash (plist-get project :key) summaries))
                           (list :unplaced-count 0 :unknown-records nil)))
              (project-result (and (equal evidence "CURRENT")
                                   (my/lifeos-agenda--project-result portfolio project)))
@@ -454,40 +629,75 @@
              (item (list :project project :summary summary
                          :result project-result :status status)))
         (push item (alist-get (my/lifeos-agenda--project-group status) groups))))
+    (mapcar (lambda (key)
+              (cons key (sort (alist-get key groups)
+                              #'my/lifeos-agenda--project-sort-p)))
+            '(attention track inactive))))
+
+(defun my/lifeos-agenda-projects (_match)
+  "Insert every project, grouped by computed attention state."
+  (let* ((inhibit-read-only t)
+         (groups (my/lifeos-agenda--grouped-projects)))
     (dolist (group '((attention . "Projects needing attention")
                      (track . "Projects on track")
                      (inactive . "Inactive / uncommitted projects")))
       (my/lifeos-agenda--insert-header (cdr group))
-      (if-let* ((items (sort (alist-get (car group) groups)
-                             #'my/lifeos-agenda--project-sort-p)))
+      (if-let* ((items (alist-get (car group) groups)))
           (dolist (item items) (my/lifeos-agenda--project-row item))
         (my/lifeos-agenda--insert-empty "None."))
       (insert "\n"))))
 
-(defun my/lifeos-agenda--append-dashboard ()
-  "Append computed LifeOS sections after native agenda finalization."
+(defun my/lifeos-agenda--prepend-morning-routine ()
+  "Insert the Morning routine section at the top of Today's native agenda."
   (let ((inhibit-read-only t))
+    (save-excursion
+      (goto-char (point-min))
+      ;; Advance past the overriding "Today" header line if present.
+      (when (looking-at-p "Today[ \t]*$")
+        (forward-line 1))
+      (my/lifeos-agenda-routine-periods '("morning")))))
+
+(defun my/lifeos-agenda--append-dashboard ()
+  "Insert Morning routine at top and remaining LifeOS sections below agenda."
+  (let ((inhibit-read-only t))
+    (my/lifeos-agenda--prepend-morning-routine)
     (save-excursion
       (goto-char (point-max))
       (unless (bolp) (insert "\n"))
       (insert "\n")
-      (my/lifeos-agenda-routines "")
+      (my/lifeos-agenda-routine-periods '("afternoon" "evening"))
       (my/lifeos-agenda-ready "")
       (my/lifeos-agenda-attention "")
       (my/lifeos-agenda-status "")
       (my/lifeos-agenda-projects ""))))
 
-(defun my/lifeos-agenda ()
-  "Open the unified LifeOS dashboard in Org Agenda."
+(defun my/lifeos-agenda-native ()
+  "Open the classic native Org Agenda LifeOS dashboard (`d')."
   (interactive)
   (org-agenda nil "d"))
 
+(defun my/lifeos-agenda (&optional native)
+  "Open the unified LifeOS agenda dashboard.
+Uses `org-other-agenda' with LifeOS sections when available and
+`my/lifeos-agenda-prefer-other-agenda' is non-nil; pass a prefix argument
+NATIVE (`C-u') to open the classic native Org Agenda view instead."
+  (interactive "P")
+  (if (and (not native)
+           my/lifeos-agenda-prefer-other-agenda
+           (fboundp 'my/lifeos-other-agenda-open))
+      (my/lifeos-other-agenda-open)
+    (my/lifeos-agenda-native)))
+
 (defun my/lifeos-agenda-refresh ()
-  "Refresh local and solver analysis, then redraw the agenda."
+  "Refresh local and solver analysis, then redraw the active agenda."
   (interactive)
   (my/lifeos-refresh-project-analysis)
-  (when (derived-mode-p 'org-agenda-mode)
-    (org-agenda-redo)))
+  (cond
+   ((derived-mode-p 'org-agenda-mode)
+    (org-agenda-redo))
+   ((and (bound-and-true-p org-other-agenda--view)
+         (fboundp 'org-other-agenda-refresh))
+    (org-other-agenda-refresh))))
 
 (defun my/lifeos-agenda-fetch-calendar ()
   "Start a calendar fetch from a LifeOS agenda status target."

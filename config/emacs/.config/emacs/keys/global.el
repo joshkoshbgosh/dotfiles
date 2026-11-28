@@ -53,6 +53,7 @@
 (keymap-set global-map "C-c n" #'org-roam-node-find)
 (keymap-set global-map "C-c N" #'org-roam-node-insert)
 (keymap-set global-map "C-c g" #'my/lifeos-agenda)
+(keymap-set global-map "C-c t" #'my/lifeos-recover)
 (keymap-set global-map "C-c j" #'my/org-open-today)
 
 ;; --- agents ---
@@ -61,11 +62,11 @@
 (keymap-set global-map "C-c M" #'agent-shell-manager-toggle)
 (keymap-set global-map "C-c V" #'agent-review)
 
-;; --- workspaces (space-tree) ---
+;; --- workspaces (space-tree + LifeOS mental-state spaces) ---
 ;; Not C-c TAB / C-c [ / C-c ]: those are `org-ctrl-c-tab',
 ;; `org-agenda-file-to-front' and `org-remove-file' in org buffers, which is
 ;; exactly where switching spaces is most wanted.
-(keymap-set global-map "C-c v" #'space-tree-switch-space-by-name)
+(keymap-set global-map "C-c v" #'my/lifeos-workspace-switch)
 (keymap-set global-map "C-c x" #'space-tree-go-right)
 (keymap-set global-map "C-c z" #'space-tree-go-left)
 

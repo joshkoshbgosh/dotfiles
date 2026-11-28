@@ -2677,7 +2677,12 @@ candidate request."
       (when (equal (process-get process 'lifeos-request-id)
                    my/lifeos-solver-current-request-id)
         (my/lifeos-solver--refresh-report-buffer)
-        (my/lifeos-solver--refresh-portfolio-buffer)))
+        (my/lifeos-solver--refresh-portfolio-buffer)
+        (when (fboundp 'my/lifeos-recover--handle-solver-update)
+          (my/lifeos-recover--handle-solver-update
+           (process-get process 'lifeos-request-id)
+           my/lifeos-solver-last-good-result
+           my/lifeos-solver-last-good-request-context))))
     (when (buffer-live-p (process-buffer process))
       (kill-buffer (process-buffer process)))
     (when (buffer-live-p (process-get process 'lifeos-stderr-buffer))

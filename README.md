@@ -4,7 +4,7 @@ Personal desktop configuration and the Emacs interface to LifeOS.
 
 | I want to… | Start here |
 | --- | --- |
-| Pick something to work on today | In Emacs: `C-c g` (`M-x my/lifeos-agenda`). The [LifeOS quick start](../lifeos/README.md) describes the existing workflow. |
+| Pick something to work on today | In Emacs: `C-c t` (`M-x my/lifeos-recover`) for zero-ceremony Recover & on-demand `M-x my/lifeos-replan-from-now` ([Recover guide](docs/lifeos-recover-guide.md)), or `C-c g` (`M-x my/lifeos-agenda`) for the full Org agenda dashboard. |
 | See the proposed PC and MacBook layouts | [Planning workspace wireframes](docs/lifeos-planning-workspaces.md). Start with Recover; the screens are designs, not installed commands. |
 | Work on that design | [Spec Kit feature index](specs/README.md). Start with **005 Today/recovery**, not the lowest feature number. |
 | Find a binding or change Emacs | [init.el](config/emacs/.config/emacs/init.el) loads the modules; [keys/global.el](config/emacs/.config/emacs/keys/global.el) defines personal global keys. |

@@ -44,10 +44,10 @@ date, offer “Is this still needed?” rather than manufacture a recommendation
 Show one row per nonempty decision category, with counts for additional rows.
 No known deadlines → say exactly that, not “nothing urgent.”
 
-### 2 · Same decision on the MacBook: one pane, not a squeezed PC
+### 2 · Explicit layout, not hidden frame-width magic
 
 ```text
-RECOVER                        [Open request]    DETAIL
+RECOVER                        [Open request]    DETAIL (same window or `|` split)
 13:30 · Prep in 35m            ───────────────►  Poster proof · Fri 12:00
                                                  Request → Review → Submit
 Ask Lee for the proof.                           [Visit heading] [Act]
@@ -55,11 +55,58 @@ Review needs their reply.      ◄───────────────
 Past due: Room booking              [Back]       returns to same item + scroll
 ```
 
-Use the split only if the overview gets ≥54 readable columns and detail ≥40,
-after margins/fringes. Otherwise use the single-pane route, even on the PC.
-Keep the larger layout to **two panes by default**; evidence occupies detail,
-not another permanent sidebar. Narrow further by wrapping text, never hiding
-the time or shrinking the font. These are starting dimensions, not a font target.
+Open Recover in a single overview pane without auto-splitting the frame. Follow
+standard Emacs `display-buffer` rules: reuse an already-visible detail window
+(opened via explicit side-by-side toggle `|` or a workspace layout), otherwise
+open detail in place with an explicit `[Back]` that restores the exact selected
+item and scroll position. Narrow further by wrapping text, never hiding the
+time or shrinking the font.
+
+## Mental-state workspaces (`space-tree`)
+
+Space-tree maps each distinct planning or execution context to a named
+workspace address with a role-based window layout created lazily on entry (so
+startup stays clean and working buffers are never hijacked):
+
+| Address | Space | Mental state / question | Default layout |
+| --- | --- | --- | --- |
+| `(1)` | `work` | Deep work & execution — stay in working buffers | Untouched working buffer(s) |
+| `(2)` | `recover` | Overwhelmed / derailed — "What is my ONE MOVE?" | `*LifeOS Recover*` (single pane; `\|` for detail, `R` replan) |
+| `(3)` | `agenda` | Operational daily board — routines, timed blocks, ready, exceptions, projects | Primary LifeOS Agenda (`*Org Other Agenda*` Today board, or native `*Org Agenda*` fallback) |
+| `(4 1)` | `plan` | Weekly horizon — shape week and check feasibility | `org-timegrid-week` + `*LifeOS Portfolio Review*` |
+| `(4 2)` | `plan/policy` | Weekly policy — edit availability, intentions, accepted schedule | `planning.org` + `*LifeOS Portfolio Review*` |
+| `(5)` | `groom` | Clarify & repair — bounded grooming without backlog drown | `*LifeOS Needs Grooming*` (`due-soon`) + `inbox.org` |
+| `(6)` | `reflect` | Daily review & habits — evidence first, notes second | Today's daily note (`daily/YYYY-MM-DD.org`) + `habits.org` |
+
+`C-c v` (`my/lifeos-workspace-switch`) opens a visual tree navigator inside
+`vertico-posframe` displaying the entire `space-tree` hierarchy (`├──`/`└──`)
+with active/open/new status, open buffer names, Orderless filtering across
+paths and buffers, slash-path creation at arbitrary depth (e.g. `writing` or
+`work/feature/tests`), `M-RET` to create a child beneath the highlighted node,
+`C-.` Embark workspace actions (child, sibling, top-level, rename, delete,
+reset), and a live companion buffer preview below the picker. `C-u C-c v`
+rebuilds a LifeOS workspace's default layout. The active workspace path stays
+always visible as a minimal frame-wide breadcrumb in the top `tab-bar`
+(`✦ plan › week` with a right-aligned `C-c v switch · C-c z/x` hint), avoiding
+duplication across splits or conflict with `org-sticky-header`.
+
+## Floating discovery overlays (Embark, `which-key`, `M-x`)
+
+Transient action, prefix, and command discovery should never disrupt the active
+window layout or truncate docstrings to a single cramped line:
+
+- **Embark (`C-.`)**: opens via `embark-completing-read-prompter` inside the
+  centered `vertico-posframe` overlay (showing the target in the prompt, fuzzy
+  filtering, scrolling, and `@` for direct keymap dispatch) rather than
+  overtaking an existing window with `*Embark Actions*`.
+- **`which-key`**: renders in a generous floating `posframe` overlay with zero
+  window shift and minimal cutoff; pressing `C-h` escalates to
+  `embark-prefix-help-command` inside `vertico-posframe` so large prefix maps
+  can be scrolled and searched cleanly.
+- **`M-x` / symbol completion**: pairs `vertico-posframe` with a live,
+  word-wrapped companion docstring preview posframe for the highlighted
+  candidate (`M-d` toggles, `C-M-v` / `C-M-S-v` scrolls), working identically
+  across `M-x`, `C-.` Embark actions, and `describe-*`.
 
 ### 3 · Change one thing without falling into `projects.org`
 
@@ -260,12 +307,14 @@ Specific reuse checks (source inspected, not a running-session test):
   overview through Popper just to accommodate detail or help.
 - `../org-other-agenda/org-other-agenda.el` in the **working tree** exposes
   TextUI sections, source-heading and synthetic targets, Embark target
-  finders and post-action refresh. No config wiring found. Preserve existing
-  local changes. Compare one native agenda row with a provider row using the
-  same data/actions: can keyboard users act separately on date and blocker,
-  refresh, then resume at the same field? Choose the simplest surface that
-  passes. Neither field-level behavior for LifeOS nor a need to fork the
-  renderer is established by the presence of the clone.
+  finders and post-action refresh. Wired in `org/org-other-agenda.el` as the
+  primary LifeOS agenda surface (`C-c g` / `my/lifeos-agenda`) with LifeOS
+  section providers (routines, Next actions, Needs attention, LifeOS status,
+  and grouped Projects), while retaining native `*Org Agenda*` (`C-u C-c g` /
+  `my/lifeos-agenda-native` / `C-c a d`) with shared aligned-column formatting,
+  native TODO keyword coloring, targeted badge-only semantic highlights,
+  relative dates, per-row hover highlighting, and Morning routine above Today's
+  timed commitments. Preserve existing local changes in `../org-other-agenda/`.
 
 ## Waiting mode and device delivery
 

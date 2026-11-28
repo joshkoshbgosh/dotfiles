@@ -3,7 +3,8 @@
   "integration_state_schema": 1,
   "installed_integrations": [
     "opencode",
-    "claude"
+    "claude",
+    "agy"
   ],
   "integration_settings": {
     "opencode": {
@@ -11,6 +12,10 @@
       "invoke_separator": "."
     },
     "claude": {
+      "script": "sh",
+      "invoke_separator": "-"
+    },
+    "agy": {
       "script": "sh",
       "invoke_separator": "-"
     }

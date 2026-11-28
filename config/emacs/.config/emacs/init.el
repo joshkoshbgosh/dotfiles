@@ -128,6 +128,9 @@ the real problem."
 (my/load-module "org/lifeos-schedule")
 (my/load-module "org/lifeos-solver")
 (my/load-module "org/lifeos-agenda")
+(my/load-module "org/org-other-agenda")
+(my/load-module "org/lifeos-recover")
+(my/load-module "org/lifeos-replan")
 (my/load-module "org/lifeos-supertag")
 (my/load-module "org/supertag")
 (my/load-module "org/lifeos-task-export")
@@ -160,6 +163,7 @@ the real problem."
 ;; space-tree replaces persp-mode (#15); bookmark-view persists views and
 ;; agent-shell-links keeps agent sessions reachable without autosaved sessions.
 (my/load-module "projects/space-tree")
+(my/load-module "org/lifeos-workspaces")
 (my/load-module "projects/bookmark-view")
 (my/load-module "projects/agent-shell-links")
 ;; Indentation guides for elisp (#9)

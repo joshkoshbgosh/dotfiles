@@ -1,34 +1,37 @@
 ## ADDED Requirements
 
-### Requirement: Daily reset and disruption recovery are dashboard-first
-The manual SHALL direct users to the Today dashboard as the single starting point
-for choosing work, changing today's capacity or work mode, and recovering after a
-disruption. The daily reset and recovery guidance SHALL lead with a short
-attention-recovery path, expected visible outcomes, and safe fallback actions;
-configuration, metadata, and solver troubleshooting SHALL remain secondary unless
-their absence blocks every useful next action.
+### Requirement: Daily reset and disruption recovery are Recover-first
+The manual SHALL direct users to the Recover/Today entry surface as the single
+starting point for orienting without vault cleanup, choosing one move,
+resolving bounded decisions, and optionally adjusting today's capacity/work
+mode or replanning after a disruption. The daily reset and recovery guidance
+SHALL lead with a zero-ceremony attention-recovery path, expected visible
+outcomes, and safe fallback actions; check-in forms, multi-step replanning,
+configuration, metadata, and solver troubleshooting SHALL remain optional or
+secondary unless needed.
 
-#### Scenario: User starts the day
+#### Scenario: User starts the day or opens Emacs overwhelmed
 - **WHEN** the user opens daily reset guidance
-- **THEN** the first workflow opens Today, checks or changes today's ephemeral inputs, and chooses or clocks the recommendation before offering deeper planning reports
+- **THEN** the first workflow opens Recover, checks the next prep/leave constraint, acts on `ONE MOVE` or resolves one `DECISIONS` item without grooming, and presents check-in (`[Adjust today]`), `[Ready work]`, and deeper planning reports as optional follow-ups
 
 #### Scenario: Day diverges from the plan
 - **WHEN** the user opens missed-block, overrun, reduced-capacity, changed-mode, or urgent-arrival guidance
-- **THEN** the first workflow returns to Today, invokes Replan from now, protects commitments, reviews consequences, and explicitly accepts or cancels the revision
+- **THEN** the workflow starts from Recover for any immediate move or decision, and then offers on-demand `Replan from now` to protect commitments, review consequences, and explicitly accept or cancel the revision
 
-#### Scenario: Solver evidence is unavailable
-- **WHEN** recovery guidance is followed while solver proof is stale or unavailable
+#### Scenario: Coordinator or solver evidence is unavailable
+- **WHEN** recovery guidance is followed while coordinator/solver proof is stale or unavailable
 - **THEN** the manual explains the local-only recommendation or recovery fallback without requiring solver repair before useful action
 
 #### Scenario: Missing metadata blocks safe action
 - **WHEN** no bounded recommendation or recovery preview can be produced because required task information is missing
-- **THEN** the manual directs the user to the smallest specific repair exposed by Today and then back to the daily workflow
+- **THEN** the manual directs the user to the smallest specific repair exposed by Recover and then back to the daily workflow
 
-### Requirement: Manual distinguishes ephemeral recovery state from durable plans
+### Requirement: Manual distinguishes ephemeral session overrides from durable plans
 The manual SHALL explain that daily check-in overrides and pre-schedule-draft
-Today plans expire and do not rewrite weekly policy or Org scheduling fields. It
-SHALL separately explain that accepted schedule-draft blocks, when that capability
-is installed, use its guarded durable acceptance flow.
+session focus overrides expire at local-day rollover or Emacs restart, are not
+a second accepted schedule, and do not rewrite weekly policy or Org scheduling
+fields. It SHALL separately explain that accepted schedule-draft blocks, when
+that capability is installed, use Org's single guarded durable acceptance flow.
 
 #### Scenario: User changes remaining capacity
 - **WHEN** the user consults the manual before reducing today's usable time
@@ -36,7 +39,7 @@ is installed, use its guarded durable acceptance flow.
 
 #### Scenario: Schedule drafts are unavailable
 - **WHEN** the user follows recovery guidance before adjustable schedule drafts are installed
-- **THEN** the manual describes ephemeral Today-plan acceptance and does not instruct the user to use nonexistent draft commands
+- **THEN** the manual describes ephemeral session focus overrides and does not instruct the user to use nonexistent draft commands or treat ephemeral state as an accepted schedule
 
 #### Scenario: Schedule drafts are available
 - **WHEN** the user follows recovery guidance with accepted schedule-draft blocks

@@ -87,7 +87,9 @@ retain known commitments and offer a specific bounded next action.
 When adjustable schedule drafts are available, recovery SHALL consume accepted
 blocks, discard unprotected future proposals, and delegate accepted changes to
 the draft capability's guarded acceptance transaction. Without schedule drafts,
-recovery SHALL use a date-scoped in-memory Today plan and MUST NOT write synthetic
+recovery SHALL apply accepted choices only as ephemeral session focus overrides
+(remaining capacity, protected outcome, and deferred-for-today markers), MUST
+NOT label or expose them as an "accepted plan", and MUST NOT write synthetic
 accepted schedule timestamps to Org.
 
 #### Scenario: Recover an accepted schedule draft
@@ -96,7 +98,7 @@ accepted schedule timestamps to Org.
 
 #### Scenario: Recover before schedule drafts exist
 - **WHEN** no schedule-draft provider exists and the user accepts the reviewed recovery
-- **THEN** LifeOS installs the candidate as today's ephemeral plan and refreshes Today without modifying Org scheduling fields
+- **THEN** LifeOS records the candidate choices as ephemeral session focus overrides (not a second accepted schedule) and refreshes Recover without modifying Org scheduling fields
 
 #### Scenario: Source changes before acceptance
 - **WHEN** authoritative source or plan input changes after preview generation

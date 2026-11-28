@@ -21,26 +21,31 @@
          ("C-M-`" . popper-toggle-type))
   :init
   (setq popper-reference-buffers
-        '(;; major modes: any buffer in these is a popup
+        '(;; Visible popups: shown immediately in a tidy popup window and
+          ;; dismissed/recalled with `C-`'.
           help-mode
           helpful-mode
           compilation-mode
-          ;; name patterns; `hide' means "never auto-display", only pop on demand
+          ;; Embark Collect/Export are popups (not `hide'); never suppress
+          ;; `*Embark Actions*' since `C-.' opens it explicitly.
+          "\\*Embark \\(Collect\\|Export\\).*\\*"
+          "\\*grep\\*"
+          "\\*rg\\*"
+          "\\*xref\\*"
+          "\\*Flymake.*\\*"
+          "\\*Process List\\*"
+          "\\*Backtrace\\*"
+          ;; Background noise: `hide' suppresses auto-display until `C-`'.
           ("\\*Messages\\*"            . hide)
           ("\\*Warnings\\*"            . hide)
-          ("\\*Backtrace\\*"           . hide)
           ("\\*Compile-Log\\*"         . hide)
           ("\\*Async Shell Command\\*" . hide)
           ("Shell Command Output\\*"   . hide)
-          ("\\*Process List\\*"        . hide)
-          ("\\*Embark.*\\*"            . hide)
-          ("\\*grep\\*"                . hide)
-          ("\\*rg\\*"                  . hide)
-          ("\\*xref\\*"                . hide)
-          ("\\*EGLOT.*\\*"             . hide)
-          ("\\*Flymake.*\\*"           . hide))
+          ("\\*EGLOT.*\\*"             . hide))
         ;; No "POP" tag in the mode line; the dirvish hint was removed for the
         ;; same reason.  Set to " POP" if you want the marker back.
         popper-mode-line nil)
   :config
+  ;; Turn off first so reloading config clears cached reference/suppressed lists.
+  (when popper-mode (popper-mode -1))
   (popper-mode +1))
