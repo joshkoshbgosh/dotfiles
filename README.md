@@ -4,6 +4,10 @@ LifeOS is an Org-mode planning system for capture, grooming, dependency
 analysis, calendar integration, weekly intentions, and reviewable scheduling.
 Org files under `~/Work/lifeos/` are authoritative and are not stored here.
 
+Designing the Emacs planning experience? Start with the
+[workspace wireframes and Spec Kit feature map](docs/lifeos-planning-workspaces.md).
+These are proposals, not commands you can rely on today.
+
 The deterministic four-week heuristic remains the visible forecast. A
 TypeScript/Z3 planner runs asynchronously and provides a structured report,
 scenarios, negotiation queries, heuristic comparisons, and complete schedule

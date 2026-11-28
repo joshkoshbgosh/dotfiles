@@ -78,8 +78,7 @@ config/emacs/.config/emacs/
 │   ├── org-sidebar.el
 │   ├── calfw.el
 │   ├── calfw-org.el
-│   ├── org-time-budgets.el
-│   └── openspec.el
+│   └── org-time-budgets.el
 ├── markdown/
 │   └── markdown-mode.el
 ├── pdf/
@@ -156,7 +155,6 @@ config/emacs/.config/emacs/
 | `org/calfw.el` | 1564-1565 |
 | `org/calfw-org.el` | 1566-1576 |
 | `org/org-time-budgets.el` | 1584-1590 |
-| `org/openspec.el` | 1593-1634 |
 | `markdown/markdown-mode.el` | 1639-1652 |
 | `themes/modus-themes.el` | 1700-1707 |
 | `themes/doom-themes.el` | 1709-1721 |
@@ -255,7 +253,6 @@ config/emacs/.config/emacs/
 (require 'org/calfw nil t)
 (require 'org/calfw-org nil t)
 (require 'org/org-time-budgets nil t)
-(require 'org/openspec nil t)
 
 ;; --- markdown ---
 (require 'markdown/markdown-mode nil t)
@@ -311,9 +308,8 @@ config/emacs/.config/emacs/
 
 10. **`my/calfw-open`** lives in `org/calfw-org.el`.
 
-11. **`my/openspec-*`** helpers live in `org/openspec.el`.
 
-12. **`my/toggle-vertico-posframe`** lives in `completion/vertico-posframe.el`.
+11. **`my/toggle-vertico-posframe`** lives in `completion/vertico-posframe.el`.
 
 ## Execution Steps
 

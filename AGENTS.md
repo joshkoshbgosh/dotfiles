@@ -2,6 +2,15 @@
 
 My dotfiles repo, based on omarchy, and using stow
 
+## LifeOS design workflow
+
+Use GitHub Spec Kit for Emacs UX changes (`specs/README.md` and
+`docs/lifeos-planning-workspaces.md`). Use `.specify` and `/speckit.*` in
+OpenCode or the installed `speckit-*` skills in Claude. Review the migrated
+feature's spec, plan and tasks before starting another feature. Keep runtime
+device policy and proof contracts in `../lifeos-coordinator`; the Org vault
+and its user manual in `../lifeos` are not a third planning tree.
+
 ## Repo Structure (Stow)
 ```
 config/<package>/... → ~/<path>
@@ -82,4 +91,3 @@ general:
 - setup dcli (declarative arch)
 - Fix my storage setup
 - Configure auto shutdown after 24h of inactivity
-
