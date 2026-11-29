@@ -93,14 +93,14 @@
    (t
     (list (format "%s" (type-of content))))))
 
-(defun my/agent-shell--debug-make-diff-info (fn &rest args)
-  "Log `agent-shell--make-diff-info' inputs and outputs around FN."
+(defun my/agent-shell--debug-make-diff-infos (fn &rest args)
+  "Log `agent-shell--make-diff-infos' inputs and outputs around FN."
   (let* ((acp-tool-call (plist-get args :acp-tool-call))
          (raw-input (map-elt acp-tool-call 'rawInput))
          (content (map-elt acp-tool-call 'content))
          (result (apply fn args)))
     (my/agent-shell--debug-log
-     "make-diff-info title=%S kind=%S status=%S content-types=%S raw-input-keys=%S flags=%S result-keys=%S"
+     "make-diff-infos title=%S kind=%S status=%S content-types=%S raw-input-keys=%S flags=%S result-count=%d"
      (map-elt acp-tool-call 'title)
      (map-elt acp-tool-call 'kind)
      (map-elt acp-tool-call 'status)
@@ -111,7 +111,7 @@
        (new_str . ,(and raw-input (map-elt raw-input 'new_str) t))
        (newString . ,(and raw-input (map-elt raw-input 'newString) t))
        (newText . ,(and raw-input (map-elt raw-input 'newText) t)))
-     (my/agent-shell--map-keys result))
+     (length result))
     (when (and raw-input
                (or (map-elt raw-input 'patchText)
                    (map-elt raw-input 'diff)
@@ -125,14 +125,14 @@
        content))
     result))
 
-(defun my/agent-shell--make-diff-info-compat (fn &rest args)
-  "Extend `agent-shell--make-diff-info' for OpenCode diff payloads.
+(defun my/agent-shell--make-diff-infos-compat (fn &rest args)
+  "Extend `agent-shell--make-diff-infos' for OpenCode diff payloads.
 
   This fills the current gaps in upstream `agent-shell':
-  - `rawInput.filepath' instead of `path' or `fileName'
+  - `rawInput.filepath' / `rawInput.filePath' instead of `path' or `fileName'
   - `rawInput.patchText' from `apply_patch'
 
-  It defers to upstream first and only synthesizes a diff when upstream
+  It defers to upstream first and only synthesizes diffs when upstream
   returns nil."
   (or (apply fn args)
       (let* ((acp-tool-call (plist-get args :acp-tool-call))
@@ -144,15 +144,20 @@
                                  (map-elt raw-input 'filePath)
                                  (map-elt raw-input 'path)
                                  (map-elt raw-input 'fileName))))
-             (parsed (cond
-                      (patch-text
-                       (agent-shell--parse-unified-diff patch-text))
-                      (diff-text
-                       (agent-shell--parse-unified-diff diff-text)))))
-        (when (and parsed file-path)
-          (list (cons :old (car parsed))
-                (cons :new (cdr parsed))
-                (cons :file file-path))))))
+             (hunks (cond
+                     (patch-text
+                      (agent-shell--parse-unified-diff patch-text))
+                     (diff-text
+                      (agent-shell--parse-unified-diff diff-text)))))
+        (when (and hunks file-path)
+          (mapcar (lambda (hunk)
+                    (append
+                     (list (cons :old (map-elt hunk :old))
+                           (cons :new (map-elt hunk :new))
+                           (cons :file file-path))
+                     (when-let* ((line (map-elt hunk :line)))
+                       (list (cons :line line)))))
+                  hunks)))))
 
 (defun my/agent-shell--inline-permission-diff (fn &rest args)
   "Append inline diff text to tool permission prompts when available."
@@ -264,6 +269,7 @@
 
 (use-package agent-shell
   :commands (agent-shell
+             agent-shell-antigravity-start-agent
              agent-shell-opencode-start-agent
              agent-shell-anthropic-start-claude-code
              agent-shell-toggle
@@ -279,9 +285,11 @@
   :config
   (setq agent-shell-permission-responder-function nil)
   (advice-remove 'agent-shell--make-diff-info #'my/agent-shell--make-diff-info-compat)
-  (advice-add 'agent-shell--make-diff-info :around #'my/agent-shell--make-diff-info-compat)
   (advice-remove 'agent-shell--make-diff-info #'my/agent-shell--debug-make-diff-info)
-  (advice-add 'agent-shell--make-diff-info :around #'my/agent-shell--debug-make-diff-info)
+  (advice-remove 'agent-shell--make-diff-infos #'my/agent-shell--make-diff-infos-compat)
+  (advice-add 'agent-shell--make-diff-infos :around #'my/agent-shell--make-diff-infos-compat)
+  (advice-remove 'agent-shell--make-diff-infos #'my/agent-shell--debug-make-diff-infos)
+  (advice-add 'agent-shell--make-diff-infos :around #'my/agent-shell--debug-make-diff-infos)
   (advice-remove 'agent-shell--make-tool-call-permission-text #'my/agent-shell--hide-view-diff-button)
   (advice-add 'agent-shell--make-tool-call-permission-text :around #'my/agent-shell--hide-view-diff-button)
   (advice-remove 'agent-shell--make-permission-button #'my/agent-shell--suppress-view-diff-button)

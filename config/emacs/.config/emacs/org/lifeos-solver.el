@@ -2678,6 +2678,8 @@ candidate request."
                    my/lifeos-solver-current-request-id)
         (my/lifeos-solver--refresh-report-buffer)
         (my/lifeos-solver--refresh-portfolio-buffer)
+        (when (boundp 'my/lifeos-analysis-updated-hook)
+          (run-hooks 'my/lifeos-analysis-updated-hook))
         (when (fboundp 'my/lifeos-recover--handle-solver-update)
           (my/lifeos-recover--handle-solver-update
            (process-get process 'lifeos-request-id)

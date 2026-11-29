@@ -70,9 +70,9 @@
   (require 'space-tree)
   (space-tree-init)
   (puthash '(1) "work" space-tree-space-name-tbl)
-  ;; Creating a top-level custom space skips reserved (1..6) -> gets (7).
+  ;; Creating a top-level custom space skips reserved (1..7) -> gets (8).
   (let ((writing-addr (my/lifeos-workspace-create-by-path "writing")))
-    (should (equal writing-addr '(7)))
+    (should (equal writing-addr '(8)))
     (should (equal (my/lifeos-workspace--path-for-address writing-addr) "writing")))
   ;; Creating nested path under existing "work" reuses (1) and creates (1 1) -> (1 1 1).
   (let ((deep-addr (my/lifeos-workspace-create-by-path "work/feature/tests")))

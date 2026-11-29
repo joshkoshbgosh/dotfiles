@@ -636,12 +636,26 @@ explicit user classification; LifeOS never infers projects from hierarchy."
         (my/lifeos--auto-scaffold-heading-at-point)))
     (my/lifeos-refresh-buffer-diagnostics)))
 
+(defvar my/lifeos-analysis-updated-hook nil
+  "Normal hook run after LifeOS project/forecast/solver analysis updates.
+Used by live `vui.el` dashboards and visual HUDs to re-render reactively.")
+
+(defcustom my/lifeos-diagnostics-excluded-files '("inbox.org")
+  "Basenames under `org-directory' exempt from inline diagnostic overlays.
+Keeps quick brain-dump capture frictionless; explicit `my/lifeos-explain-at-point'
+still works on demand."
+  :type '(repeat string)
+  :group 'my/lifeos)
+
 (defun my/lifeos--maybe-enable-diagnostics ()
   "Enable LifeOS diagnostics for Org files under `org-directory'."
   (when (and buffer-file-name
              (file-directory-p org-directory)
              (file-in-directory-p (file-truename buffer-file-name)
-                                  (file-truename org-directory)))
+                                  (file-truename org-directory))
+             (not (member (file-name-nondirectory buffer-file-name)
+                          my/lifeos-diagnostics-excluded-files))
+             (not (string-match-p "/daily/" (file-truename buffer-file-name))))
     (my/lifeos-diagnostics-mode 1)))
 
 (define-minor-mode my/lifeos-diagnostics-mode
@@ -3122,6 +3136,7 @@ FORECAST contributes fixed and proposed placements; ANALYSIS supplies task recor
             (when (and (derived-mode-p 'org-mode)
                        my/lifeos-diagnostics-mode)
               (my/lifeos-refresh-buffer-diagnostics))))
+        (run-hooks 'my/lifeos-analysis-updated-hook)
         my/lifeos-project-analysis-cache)
     (error
      (setq my/lifeos-project-analysis-stale t)

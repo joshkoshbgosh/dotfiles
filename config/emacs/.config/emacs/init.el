@@ -41,6 +41,7 @@ the real problem."
 
 ;; --- core ---
 (my/load-module "core/emacs")
+(my/load-module "core/startup-status")
 (my/load-module "core/which-key")
 (my/load-module "core/discover")
 (my/load-module "core/transient")
@@ -134,6 +135,16 @@ the real problem."
 (my/load-module "org/lifeos-supertag")
 (my/load-module "org/supertag")
 (my/load-module "org/lifeos-task-export")
+;; Declarative live structured tables, visual HUD, global Spec Kit & agent delegation (008)
+(my/load-module "ui/vui")
+(my/load-module "ui/eas")
+(my/load-module "org/lifeos-vui-store")
+(my/load-module "org/lifeos-vui-canvas")
+(my/load-module "org/lifeos-vui-hud")
+(my/load-module "org/lifeos-speckit")
+(my/load-module "org/lifeos-delegate")
+(my/load-module "org/lifeos-table")
+(my/load-module "org/lifeos-views")
 (my/load-module "org/org-ql")
 (my/load-module "org/org-super-agenda")
 (my/load-module "org/org-wild-notifier")
@@ -189,3 +200,18 @@ the real problem."
   (message "Emacs startup: %d module(s) failed to load: %s"
            (length my/failed-modules)
            (mapconcat #'car (reverse my/failed-modules) ", ")))
+(custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(custom-safe-themes
+   '("e4a702e262c3e3501dfe25091621fe12cd63c7845221687e36a79e17cf3a67e0"
+     default)))
+(custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(mode-line ((t :height 1.1)))
+ '(mode-line-inactive ((t :height 1.1))))

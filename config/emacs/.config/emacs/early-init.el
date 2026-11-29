@@ -18,15 +18,14 @@
 (setq gc-cons-threshold (* 128 1024 1024)
       gc-cons-percentage 0.6)
 
-;; Bound cold-cache compilation cost before loading any packages.  Use one
-;; worker on the Mac to leave resources for the UI; keep four on Linux.
-;; Existing native-compiled packages remain usable.
-(setq native-comp-async-jobs-number (if (eq system-type 'darwin) 1 4))
+;; Bound background native-compilation cost before loading any packages so
+;; package updates don't starve the UI.  Existing native-compiled packages
+;; remain usable.
+(setq native-comp-async-jobs-number (if (eq system-type 'darwin) 1 2))
 
-;; Keep compiler diagnostics in *Warnings* without repeatedly displaying it
-;; on macOS.  This does not suppress the log or disable native compilation.
-(when (eq system-type 'darwin)
-  (setq native-comp-async-report-warnings-errors 'silent))
+;; Keep compiler diagnostics in *Warnings* without repeatedly popping up the
+;; buffer.  This does not suppress the log or disable native compilation.
+(setq native-comp-async-report-warnings-errors 'silent)
 
 ;; Silence noisy upstream native-comp warnings from packages we don't patch.
 (when (boundp 'native-comp-jit-compilation-deny-list)

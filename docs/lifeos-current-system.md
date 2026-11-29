@@ -318,12 +318,19 @@ All Emacs paths are below `config/emacs/.config/emacs/`.
 | `org/lifeos-solver.el` | Protocol v3 normalization, config, async process, portfolio/scenario/query UI, reports |
 | `org/lifeos-agenda.el` | LifeOS agenda formatting (aligned columns, native TODO faces, targeted status badges, relative dates), native Org agenda dashboard (`Morning routine` at top), and Embark heading/status targets |
 | `org/org-other-agenda.el` | Primary TextUI board integration (`org-other-agenda`) registering LifeOS section providers on Today/Agenda tabs with automatic fallback to native Org agenda |
-| `org/lifeos-workspaces.el` | Named `space-tree` mental-state workspaces (`work`, `recover`, `agenda`, `plan`, `plan/policy`, `groom`, `reflect`) with lazy role-based layouts and `C-c v` switcher |
+| `org/lifeos-workspaces.el` | Named `space-tree` mental-state workspaces (`work`, `recover`, `agenda`, `plan`, `plan/policy`, `groom`, `reflect`, `views`, and dynamic `work/agent/<slug>` child spaces) with lazy role-based layouts and `C-c v` switcher |
 | `org/lifeos-recover.el` | Calm Recover/Today surface (`display-buffer` single-pane entry + `|` detail toggle), reconciled 6-step recommendation, prep/leave banner, ephemeral daily overrides, and plan adapters |
 | `org/lifeos-replan.el` | On-demand `Replan from now` workflow, consequence review, protected commitments, and guarded acceptance |
+| `ui/vui.el` & `ui/eas.el` | Declarative live UI (`d12frosted/vui.el`), inline SVG badges (`rougier/svg-lib`), and pure-Elisp interactive Vega-Lite 6 charts (`davidawad/eas.el`) |
+| `org/lifeos-vui-store.el` | Headless reactive store, typed schemas + arbitrary-tag Org property auto-discovery, composable filter/sort/group engine, atomic Org write-back, and synced `views.eld` persistence |
+| `org/lifeos-vui-canvas.el` | Emacs 32 `:type canvas` + `canvas-refresh` ARGB32 visual surface adapter with automatic `svg.el` / Unicode fallback |
+| `org/lifeos-vui-hud.el` | Live executive-function HUD (focus countdown, Today Runway with prep/leave buffers & NOW cursor, clarity & solver feasibility meters, non-punitive self-care pulse, `eas.el` Gantt/Intention chart specs) |
+| `org/lifeos-speckit.el` | Global cross-repo GitHub Spec Kit scanner (`.specify/` & `specs/NNN-*/`), `tasks.md` progress parser, Org `:SPEC_FEATURE:` rollups, and `/speckit.*` stage prompt builder |
+| `org/lifeos-delegate.el` | Flexible worktree-first `transient` Agent Delegation Cockpit (`D`), dependency/usage preflight, `space-tree` `work/agent/<slug>` launcher pairing `agent-shell` + live `diff-review`, optional `lifeos-coordinator` sync, and live `[6] Agents` monitor |
+| `org/lifeos-table.el` & `org/lifeos-views.el` | Notion-style `vui.el` Command Center (`C-c d`), zero-friction brain-dump bar, 7 context lenses, responsive widths, `transient` menus, and 1:1 Embark-first 2D cell keymaps |
 | `org/lifeos-supertag.el` | Canonical tag identity and projections |
 | `org/org-gcal.el` | Calendar import, freshness/coverage evidence, polling |
-| `keys/global.el` | Global `C-c` personal bindings (`C-c t` Recover, `C-c g` Agenda, `C-c v` Workspaces) |
+| `keys/global.el` | Global `C-c` personal bindings (`C-c d` Command Center, `C-c t` Recover, `C-c g` Agenda, `C-c v` Workspaces) |
 | `../lifeos-coordinator/solver/src/protocol.ts` | Executable wire schemas |
 | `../lifeos-coordinator/solver/src/candidate.ts` | Candidate transformations, attribution, omissions, and evidence |
 | `../lifeos-coordinator/solver/src/solver.ts` | Z3 constraints, optimization, cores, stress, queries |

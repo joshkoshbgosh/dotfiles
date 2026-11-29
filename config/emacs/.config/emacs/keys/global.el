@@ -54,6 +54,7 @@
 (keymap-set global-map "C-c N" #'org-roam-node-insert)
 (keymap-set global-map "C-c g" #'my/lifeos-agenda)
 (keymap-set global-map "C-c t" #'my/lifeos-recover)
+(keymap-set global-map "C-c d" #'my/lifeos-command-center)
 (keymap-set global-map "C-c j" #'my/org-open-today)
 
 ;; --- agents ---

@@ -45,6 +45,8 @@
 (declare-function my/lifeos-agenda "lifeos-agenda")
 (declare-function my/lifeos-solver-show-portfolio-review "lifeos-solver")
 (declare-function my/lifeos-needs-grooming "lifeos-planning")
+(declare-function my/lifeos-command-center "lifeos-views")
+(declare-function my/lifeos-views-open-groom "lifeos-views")
 (declare-function my/org-open-today "org")
 (declare-function org-timegrid-week "org-timegrid")
 
@@ -122,7 +124,14 @@ in a single pane and prepare the secondary buffer in the background."
      :address (6)
      :description "Daily review & reflection — today's daily note + habits.org"
      :will-open "daily/YYYY-MM-DD.org + habits.org"
-     :setup my/lifeos-workspace--setup-reflect))
+     :setup my/lifeos-workspace--setup-reflect)
+    (:id views
+     :name "views"
+     :label "views"
+     :address (7)
+     :description "Structured databases & lenses — vui.el Command Center (Tasks, Projects, Specs, Agents)"
+     :will-open "*LifeOS Command Center*"
+     :setup my/lifeos-workspace--setup-views))
   "Declarative registry of LifeOS mental-state `space-tree' workspaces.")
 
 (defun my/lifeos-workspace--wide-p ()
@@ -191,14 +200,31 @@ stealing the frame layout."
        (my/lifeos-solver-show-portfolio-review)))))
 
 (defun my/lifeos-workspace--setup-groom ()
-  "Populate the Clarify & Groom workspace: Needs Grooming + `inbox.org'."
+  "Populate the Clarify & Groom workspace: live VUI Groom lens + `inbox.org'."
   (my/lifeos-workspace--open-two-pane
    (lambda ()
-     (if (fboundp 'my/lifeos-needs-grooming)
-         (my/lifeos-needs-grooming 'due-soon)
-       (find-file (my/lifeos-workspace--org-file "projects.org"))))
+     (cond
+      ((fboundp 'my/lifeos-views-open-groom)
+       (my/lifeos-views-open-groom))
+      ((fboundp 'my/lifeos-needs-grooming)
+       (my/lifeos-needs-grooming 'due-soon))
+      (t (find-file (my/lifeos-workspace--org-file "projects.org")))))
    (lambda ()
      (find-file (my/lifeos-workspace--org-file "inbox.org")))))
+
+(defun my/lifeos-workspace--setup-views ()
+  "Populate the Structured Views Command Center workspace."
+  (delete-other-windows)
+  (if (fboundp 'my/lifeos-command-center)
+      (my/lifeos-command-center)
+    (user-error "LifeOS VUI views module is not loaded")))
+
+(defun my/lifeos-workspace-open-agent (slug &optional setup-fn)
+  "Switch to or create `space-tree' workspace `work/agent/SLUG' and run SETUP-FN."
+  (let ((addr (my/lifeos-workspace-create-by-path (format "work/agent/%s" slug))))
+    (when (functionp setup-fn)
+      (funcall setup-fn))
+    addr))
 
 (defun my/lifeos-workspace--setup-reflect ()
   "Populate the Reflection workspace: today's daily note + `habits.org'."
