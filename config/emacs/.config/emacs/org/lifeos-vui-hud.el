@@ -22,14 +22,7 @@
 (require 'seq)
 (require 'subr-x)
 (require 'lifeos-vui-store)
-(require 'lifeos-vui-canvas)
 
-(declare-function vui-text "vui" (content &rest props))
-(declare-function vui-button "vui" (label &rest props))
-(declare-function vui-hstack "vui" (&rest args))
-(declare-function vui-vstack "vui" (&rest args))
-(declare-function vui-box "vui" (child &rest props))
-(declare-function vui-newline "vui" (&optional key))
 (declare-function eas-render-to-buffer "eas" (spec &optional buffer))
 (declare-function my/lifeos-replan-from-now "lifeos-replan" ())
 (declare-function my/lifeos-solver-show-portfolio-review "lifeos-solver" ())
@@ -295,145 +288,15 @@ INTENTIONS is a list of plists `(:name STR :target-hours N :actual-hours N :plan
           (insert "LifeOS Project Deadline Runway (install `eas.el' for Vega-Lite interactive view)\n\n")
           (dolist (row rows)
             (when-let* ((dl (plist-get row :deadline)))
-              (let ((days (or (my/lifeos-vui-days-until dl) 0))
-                    (bar (my/lifeos-visual-progress-bar
-                          (intern (format "gantt-%s" (plist-get row :id)))
-                          (min 1.0 (max 0.05 (/ (float (max 0 (or (my/lifeos-vui-days-until dl) 0))) 30.0)))
-                          180 12 "#61AFEF" "#2C313A" 20)))
+              (let* ((days (or (my/lifeos-vui-days-until dl) 0))
+                     (ratio (min 1.0 (max 0.05 (/ (float (max 0 days)) 30.0))))
+                     (filled (round (* ratio 16)))
+                     (bar (concat "[" (make-string filled ?█) (make-string (max 0 (- 16 filled)) ?░) "]")))
                 (insert (format "%-26s  %s (%+3dd)  %s  [%s]\n"
                                 (truncate-string-to-width (or (plist-get row :title) "") 26 nil nil "…")
                                 dl days bar (or (plist-get row :feasibility) "UNKNOWN"))))))
           (special-mode))
         (pop-to-buffer (current-buffer))))))
-
-;;; `vui.el' HUD Component Renderer (returns a vnode tree)
-
-(defun my/lifeos-hud--today-calendar-and-plan (&optional now-time)
-  "Collect today's real calendar busy ranges and forecast blocks when available.
-Returns `(CALENDAR-EVENTS . PLAN-BLOCKS)' in minutes-since-midnight."
-  (let* ((now (or now-time (current-time)))
-         (today (format-time-string "%Y-%m-%d" now))
-         (day-start (date-to-time (concat today " 00:00:00")))
-         (day-end (date-to-time (concat today " 23:59:59")))
-         (to-min (lambda (tm)
-                   (let ((d (decode-time tm)))
-                     (+ (* 60 (nth 2 d)) (nth 1 d)))))
-         (cal-events nil)
-         (plan-blocks nil))
-    (when (fboundp 'my/lifeos--calendar-busy-ranges)
-      (dolist (rng (ignore-errors (my/lifeos--calendar-busy-ranges day-start day-end)))
-        (when (and (consp rng) (car rng) (cdr rng))
-          (push (list :start-min (funcall to-min (car rng))
-                      :end-min (funcall to-min (cdr rng))
-                      :label "Calendar")
-                cal-events))))
-    (when (and (boundp 'my/lifeos-project-analysis-cache) my/lifeos-project-analysis-cache)
-      (let ((placements (plist-get (plist-get my/lifeos-project-analysis-cache :forecast) :placements)))
-        (dolist (pl placements)
-          (let ((s (plist-get pl :start))
-                (e (plist-get pl :end)))
-            (when (and s e (string-equal (format-time-string "%Y-%m-%d" s) today))
-              (push (list :start-min (funcall to-min s)
-                          :end-min (funcall to-min e)
-                          :label (or (plist-get pl :title) "Planned"))
-                    plan-blocks))))))
-    (cons (nreverse cal-events) (nreverse plan-blocks))))
-
-(defun my/lifeos-hud-render-vnode (task-rows project-rows &optional compact-p agent-summary)
-  "Build the live executive-function HUD `vui.el' vnode tree.
-COMPACT-P adapts layout for narrow (15\" MacBook) windows without shrinking type."
-  (let* ((focus (my/lifeos-hud-focus-snapshot))
-         (clarity (my/lifeos-hud-clarity-metrics task-rows project-rows))
-         (today-data (my/lifeos-hud--today-calendar-and-plan))
-         (runway (my/lifeos-hud-runway-segments nil (car today-data) (cdr today-data)))
-         (care-text (my/lifeos-hud-self-care-summary))
-         (bar-w (if compact-p 160 260))
-         (runway-w (if compact-p 300 500))
-         (clarity-ratio (plist-get clarity :clarity-ratio))
-         (clarity-color (cond ((>= clarity-ratio 0.85) "#98C379")
-                              ((>= clarity-ratio 0.5) "#E5C07B")
-                              (t "#E06C75")))
-         (clarity-bar (my/lifeos-visual-progress-bar
-                       'lifeos-hud-clarity clarity-ratio bar-w 14 clarity-color "#1B1F27" 14))
-         (runway-strip (my/lifeos-visual-timeline-strip
-                        'lifeos-hud-runway runway-w 20
-                        (plist-get runway :segments)
-                        (plist-get runway :now-ratio)
-                        "#1B1F27"))
-         (focus-line
-          (if (plist-get focus :active)
-              (let* ((tone (plist-get focus :tone))
-                     (fill (pcase tone
-                             ('overrun "#E06C75")
-                             ('approaching "#E5C07B")
-                             (_ "#98C379")))
-                     (fbar (my/lifeos-visual-progress-bar
-                            'lifeos-hud-focus (plist-get focus :ratio) bar-w 14 fill "#2C313A" 14))
-                     (left (plist-get focus :remaining-minutes))
-                     (countdown (cond
-                                 ((null left) (format "%dm elapsed (no est)" (plist-get focus :elapsed-minutes)))
-                                 ((< left 0) (format "+%dm OVER est (%s)" (abs left) (my/lifeos-vui-format-duration (plist-get focus :estimate-minutes))))
-                                 (t (format "%dm left of %s" left (my/lifeos-vui-format-duration (plist-get focus :estimate-minutes)))))))
-                (vui-hstack
-                 :spacing 2
-                 (vui-text (format "⏱ %s" (plist-get focus :time-str)) :face 'my/lifeos-vui-focus-clock)
-                 (vui-text fbar)
-                 (vui-text countdown :face (if (eq tone 'overrun) 'my/lifeos-vui-error 'my/lifeos-vui-good))
-                 (vui-text (truncate-string-to-width (plist-get focus :heading) 34 nil nil "…") :face 'bold)
-                 (vui-button "Clock Out" :on-click (lambda () (interactive) (when (fboundp 'org-clock-out) (org-clock-out))))))
-            (vui-hstack
-             :spacing 2
-             (vui-text (format "⏱ %s" (plist-get focus :time-str)) :face 'my/lifeos-vui-focus-clock)
-             (vui-text "Not clocked in — pick a Ready task & press C-. or clock in" :face 'my/lifeos-vui-muted))))
-         (next-hard (plist-get runway :next-hard))
-         (runway-line
-          (vui-hstack
-           :spacing 2
-           (vui-text "Today:" :face 'bold)
-           (vui-text runway-strip)
-           (vui-text (if next-hard
-                         (format "Next: %s (leave in %dm)"
-                                 (plist-get next-hard :label)
-                                 (plist-get next-hard :minutes-until-leave))
-                       "Clear runway")
-                     :face (if (and next-hard (<= (plist-get next-hard :minutes-until-leave) 30))
-                               'my/lifeos-vui-warning
-                             'my/lifeos-vui-muted))
-           (vui-button "Week (w)" :on-click (lambda () (when (fboundp 'org-timegrid-week) (org-timegrid-week))))))
-         (pulse-line
-          (vui-hstack
-           :spacing 2
-           (vui-text (format "Clarity %d%% (%d/%d):"
-                             (plist-get clarity :clarity-pct)
-                             (plist-get clarity :groomed-items)
-                             (plist-get clarity :total-items))
-                     :face 'bold)
-           (vui-text clarity-bar)
-           (vui-text (format "Proof: %s" (plist-get clarity :solver-status))
-                     :face (pcase (upcase (plist-get clarity :solver-status))
-                             ("FITS" 'my/lifeos-vui-good)
-                             ((or "AT RISK" "TIGHT") 'my/lifeos-vui-warning)
-                             ((or "DOES NOT FIT" "INFEASIBLE") 'my/lifeos-vui-error)
-                             (_ 'my/lifeos-vui-muted)))
-           (vui-text (format "Left: %s" (my/lifeos-vui-format-duration (plist-get clarity :remaining-minutes)))
-                     :face 'my/lifeos-vui-muted)
-           (vui-button "Replan" :on-click (lambda () (when (fboundp 'my/lifeos-replan-from-now) (my/lifeos-replan-from-now))))
-           (vui-button "Gantt" :on-click (lambda () (my/lifeos-hud-open-gantt-chart project-rows)))))
-         (care-line
-          (vui-hstack
-           :spacing 2
-           (vui-text (format "Care: %s" care-text) :face 'my/lifeos-vui-muted)
-           (vui-button "Meal" :on-click #'my/lifeos-hud-log-meal)
-           (vui-button "Break" :on-click #'my/lifeos-hud-log-break)
-           (vui-button "Energy" :on-click #'my/lifeos-hud-set-energy)
-           (when agent-summary
-             (vui-text agent-summary :face 'my/lifeos-vui-chip)))))
-    (vui-vstack
-     :spacing 0
-     focus-line
-     runway-line
-     pulse-line
-     care-line)))
 
 (provide 'lifeos-vui-hud)
 ;;; org/lifeos-vui-hud.el ends here

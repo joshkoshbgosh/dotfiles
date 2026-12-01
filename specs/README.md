@@ -29,3 +29,4 @@ independently in the [coordinator spec](../../lifeos-coordinator/specs/002-conte
 - Proposed: [006-project-release-dependencies](006-project-release-dependencies/spec.md)
 - Proposed: [007-simplify-lifeos-capture-grooming](007-simplify-lifeos-capture-grooming/spec.md)
 - Active: [008-lifeos-vui-command-center](008-lifeos-vui-command-center/spec.md)
+- Active: [009-context-aware-udo](009-context-aware-udo/spec.md)

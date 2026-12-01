@@ -61,6 +61,7 @@ the real problem."
 ;; --- keys ---
 ;; Personal bindings on C-c. The old M-; leader is gone.
 (my/load-module "keys/global")
+(my/load-module "keys/quick-bind")
 
 ;; --- completion ---
 (my/load-module "completion/vertico")
@@ -135,18 +136,18 @@ the real problem."
 (my/load-module "org/lifeos-supertag")
 (my/load-module "org/supertag")
 (my/load-module "org/lifeos-task-export")
-;; Declarative live structured tables, visual HUD, global Spec Kit & agent delegation (008)
-(my/load-module "ui/vui")
+;; Declarative live structured HUD, global Spec Kit & agent delegation (@effect/ui-emacs)
 (my/load-module "ui/eas")
 (my/load-module "ui/effect-ui")
 (my/load-module "agents/review-workbench")
 (my/load-module "agents/infocast")
+(my/load-module "agents/udo")
 (my/load-module "org/lifeos-vui-store")
-(my/load-module "org/lifeos-vui-canvas")
 (my/load-module "org/lifeos-vui-hud")
 (my/load-module "org/lifeos-speckit")
 (my/load-module "org/lifeos-delegate")
-(my/load-module "org/lifeos-table")
+(my/load-module "org/lifeos-home")
+(my/load-module "org/lifeos-dev-watch")
 (my/load-module "org/lifeos-views")
 (my/load-module "org/org-ql")
 (my/load-module "org/org-super-agenda")
@@ -209,7 +210,8 @@ the real problem."
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
  '(custom-safe-themes
-   '("e4a702e262c3e3501dfe25091621fe12cd63c7845221687e36a79e17cf3a67e0"
+   '("720838034f1dd3b3da66f6bd4d053ee67c93a747b219d1c546c41c4e425daf93"
+     "e4a702e262c3e3501dfe25091621fe12cd63c7845221687e36a79e17cf3a67e0"
      default)))
 (custom-set-faces
  ;; custom-set-faces was added by Custom.

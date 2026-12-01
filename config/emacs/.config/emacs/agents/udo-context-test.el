@@ -1,0 +1,37 @@
+;;; udo-context-test.el --- Emacs to Node parser integration -*- lexical-binding: t; -*-
+(require 'ert)
+(require 'cl-lib)
+
+(ert-deftest udo-context-compile-and-route ()
+  (let ((udo-state-dir (make-temp-file "udo-context-" t)) launched)
+    (unwind-protect
+        (cl-letf (((symbol-function 'udo--start-agent-shell)
+                   (lambda (&rest args) (setq launched args) "*mock-session*"))
+                  ((symbol-function 'udo--set-mode-line) #'ignore))
+          (with-temp-buffer
+            (org-mode)
+            (insert "* Parent\n** Child\nexample at point")
+            (udo--dispatch "@dotfiles #current #bg #plan #opencode #review /explain @here explain this")
+            (should (equal (cl-subseq launched 0 4)
+                           (list "opencode" (expand-file-name "~/Work/dotfiles") "background" "plan")))
+            (dolist (fragment '("Explain the behavior" "example at point" "\"heading\":\"Child\""))
+              (should (string-search fragment (nth 4 launched))))
+            (should (stringp (alist-get 'baseRev (nth 7 launched))))
+            (setq launched nil)
+            (let* ((rec (udo--dispatch "#later #claude @dotfiles #split /fix investigate"))
+                   (meta (alist-get 'request rec)))
+              (should-not launched)
+              (should (equal (alist-get 'note rec) "investigate"))
+              (should (equal (alist-get 'backend (alist-get 'overrides meta)) "claude-code"))
+              (should (file-exists-p (udo-queue-file)))
+              (should-not (file-exists-p (expand-file-name "udo-config.json" udo-state-dir))))))
+      (delete-directory udo-state-dir t))))
+
+(ert-deftest udo-capf-stays-quiet-for-prose ()
+  (with-temp-buffer
+    (cl-letf (((symbol-function 'minibuffer-prompt-end) #'point-min))
+      (setq-local udo--prompt-inventory (udo--inventory))
+      (insert "ask about email@example")
+      (should-not (udo--minibuffer-capf))
+      (insert " #")
+      (should (member "#later" (nth 2 (udo--minibuffer-capf)))))))

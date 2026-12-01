@@ -18,6 +18,12 @@ checkout has no local Spec Kit feature selection, run prerequisite checks
 with `SPECIFY_FEATURE_DIRECTORY="$PWD/specs/005-lifeos-today-recovery"`.
 Keep this design-first until implementation is explicitly requested.
 
+## Emacs UI & LifeOS UX Guardrails
+- **100% `@effect/ui-emacs` (`vui.el` retired):** LifeOS interactive UI lives in standalone `~/Work/lifeos-ui` (and `~/Work/infocast`, `~/Work/review-workbench`), never putting `node_modules/` inside stowed `config/emacs/`. Keep only thin Elisp host bridges and the headless Org data layer (`org/lifeos-vui-store.el`) in `dotfiles`.
+- **Local `effect-ui-emacs` precedence:** `ui/effect-ui.el` must prefer `~/Work/effect-ui-emacs/elisp` over `straight`'s cached clone.
+- **Emacs daemon startup:** Emacs runs via `emacs-daemon` + `emacs-client`; startup UI hooks must handle `server-after-make-frame-hook` (not just `emacs-startup-hook`).
+- **Low-cognitive-load LifeOS design:** Treat Fuel & Rhythm pillars (food, water, meditation, music, sleep) as first-class non-punitive steering inputs. Minimize working-memory load (1 recommended next step, max 3 upcoming items, progressive 1-field grooming with live Clarity % delta, data-driven `"Should I do X?"` cards). Keep friction capture (`C-c F`) and Morning Digest attention-aware (never interrupt while clocked in).
+
 ## Repo Structure (Stow)
 ```
 config/<package>/... → ~/<path>

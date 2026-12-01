@@ -190,6 +190,12 @@ cleanly beneath the candidate list without clipping off the bottom edge."
 (defun my/vertico-doc-preview--text-for-candidate (cand category)
   "Return preview text for Vertico CAND in CATEGORY, or nil."
   (cond
+   ((eq category 'effect-ui-choice)
+    (when-let* ((metadata (completion-metadata "" minibuffer-completion-table
+                                               minibuffer-completion-predicate))
+                (describe (completion-metadata-get metadata 'effect-ui-description))
+                (text (funcall describe cand)))
+      (concat cand "\n\n" text)))
    ((and (eq category 'space-tree-node)
          (fboundp 'my/lifeos-workspace--format-preview))
     (my/lifeos-workspace--format-preview cand))

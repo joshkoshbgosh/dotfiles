@@ -61,5 +61,7 @@ centered `vertico-posframe' overlay just like `M-x'."
               #'my/embark--prompt-with-target)
   ;; Add magit-status action for files/directories
   (define-key embark-file-map (kbd "g") #'magit-status)
+  ;; Bind any M-x command permanently without disrupting flow (C-. K)
+  (define-key embark-command-map (kbd "K") #'my/quick-bind-command)
   ;; Bind C-. in Embark Collect buffers to match the global `embark-act' key.
   (define-key embark-collect-mode-map (kbd "C-.") #'embark-act))
