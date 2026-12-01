@@ -829,37 +829,48 @@ silently stall waiting on read-only tool approvals."
           conn req-id "BUFFER_GONE" (format "Agent buffer %s is no longer open" name)))))))
 
 ;;;###autoload
-(defun udo-curtain (&optional initial-task initial-tab show-levers)
+(defun udo-curtain (&optional initial-task initial-tab show-levers force-restart)
   "Peek behind the curtain: open the quiet `@effect/ui-emacs' `*udo*' buffer.
 Inspect active/recent runs, open diffs in `review-workbench', review queued
-`udo-later' items & digest, or pull opt-in `agent-shell' levers."
+`udo-later' items & digest, or pull opt-in `agent-shell' levers.
+When `*udo*' is already live and no override args or FORCE-RESTART are given,
+focus it immediately without a cold Node restart."
   (interactive)
   (setq udo--captured-context (udo--capture-live-context initial-task))
-  (let ((entry (expand-file-name "src/UdoDaemon.ts" udo-package-root)))
-    (unless (and (require 'effect-ui nil t)
-                 (fboundp 'effect-ui-commands-register)
-                 (file-exists-p entry))
-      (user-error "udo curtain unavailable (check `effect-ui' and %s)" entry))
-    (udo-register-handlers)
-    (when (and udo--connection
-               (effect-ui-connection-process udo--connection)
-               (process-live-p (effect-ui-connection-process udo--connection)))
-      (if (fboundp 'effect-ui-stop)
-          (effect-ui-stop udo--connection)
-        (delete-process (effect-ui-connection-process udo--connection))))
-    (let* ((default-directory udo-package-root)
-           (process-environment
-            (append
-             (when initial-tab
-               (list (format "UDO_INITIAL_TAB=%s" initial-tab)))
-             (when show-levers
-               (list "UDO_SHOW_LEVERS=1"))
-             process-environment))
-           (node-bin (udo--resolve-node)))
-      (setq udo--connection
-            (effect-ui-start-process
-             "udo"
-             (list node-bin entry "--stdio"))))))
+  (let* ((live-proc (and udo--connection
+                         (effect-ui-connection-process udo--connection)))
+         (already-live (and live-proc
+                            (process-live-p live-proc)
+                            (get-buffer "*udo*"))))
+    (if (and already-live
+             (not force-restart)
+             (not initial-task)
+             (not initial-tab)
+             (not show-levers))
+        (pop-to-buffer "*udo*")
+      (let ((entry (expand-file-name "src/UdoDaemon.ts" udo-package-root)))
+        (unless (and (require 'effect-ui nil t)
+                     (fboundp 'effect-ui-commands-register)
+                     (file-exists-p entry))
+          (user-error "udo curtain unavailable (check `effect-ui' and %s)" entry))
+        (udo-register-handlers)
+        (when (and live-proc (process-live-p live-proc))
+          (if (fboundp 'effect-ui-stop)
+              (effect-ui-stop udo--connection)
+            (delete-process live-proc)))
+        (let* ((default-directory udo-package-root)
+               (process-environment
+                (append
+                 (when initial-tab
+                   (list (format "UDO_INITIAL_TAB=%s" initial-tab)))
+                 (when show-levers
+                   (list "UDO_SHOW_LEVERS=1"))
+                 process-environment))
+               (node-bin (udo--resolve-node)))
+          (setq udo--connection
+                (effect-ui-start-process
+                 "udo"
+                 (list node-bin entry "--stdio"))))))))
 
 ;;;###autoload
 (defun udo (&optional arg)
