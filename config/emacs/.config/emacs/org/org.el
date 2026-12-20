@@ -11,7 +11,11 @@
         org-src-tab-acts-natively t
         org-confirm-babel-evaluate nil
         org-id-link-to-org-use-id t
-        org-id-locations-file (expand-file-name ".org-id-locations" user-emacs-directory))
+        org-id-locations-file (expand-file-name ".org-id-locations" user-emacs-directory)
+        ;; Keep fast in-memory org-element cache, but disable on-disk org-persist
+        ;; serialization: stale persisted org-data :end bounds (e.g. after external
+        ;; or supertag edits) can trigger repeated "Invalid search bound" resets.
+        org-element-cache-persistent nil)
   (with-eval-after-load 'org
   (add-to-list 'org-modules 'org-habit t)
   (org-load-modules-maybe t)

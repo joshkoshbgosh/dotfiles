@@ -8,6 +8,7 @@
        (ic-elisp (expand-file-name "elisp" ic-root)))
   (when (file-directory-p ic-elisp)
     (add-to-list 'load-path ic-elisp)
+    (setq infocast-package-root ic-root)
     (use-package infocast
       :straight nil
       :after effect-ui
@@ -17,8 +18,6 @@
                  infocast-stop
                  infocast-global-mode
                  infocast-mode-line-mode)
-      :custom
-      (infocast-package-root ic-root)
       :init
       ;; Register `infocast:' Org links as soon as Org loads
       (with-eval-after-load 'org
